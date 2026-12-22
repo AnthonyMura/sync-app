@@ -1,0 +1,30 @@
+# Local backend API work log
+
+Specification: [module contract](../docs/modules/api.md).
+
+## 2026-12-22T13:03:18+03:00 - Project scaffold
+
+- Actions: established module ownership and initial milestone.
+- Changes: `docs/modules/api.md`, `logs/api.md`.
+- Decisions: Exposes typed local endpoints and progress events; orchestrates jobs and cancellation. Keeps transport and access controls outside core domain logic.
+- Verification: documentation structure check is recorded in the project log.
+- Blockers: implementation has not started.
+- Next: Add a health endpoint and a typed scan job contract after the backend bootstrap.
+
+## 2026-12-22T13:24:25+03:00 - Authenticated local service
+
+- Actions: Implemented health, project creation/listing and location registration/listing endpoints and an executable service bound to a random loopback port.
+- Changes: `backend/src/sync_app/api/`, `backend/tests/test_api.py`, `backend/pyproject.toml`, `backend/uv.lock`.
+- Decisions: Require bearer authentication on all routes and pass a per-launch secret from Electron to the child process.
+- Verification: API tests and a real loopback service smoke test passed, including two same-drive locations. Electron bridge smoke passed.
+- Blockers: One Starlette TestClient deprecation warning about httpx. Scan job progress and cancellation are pending.
+- Next: Expose snapshot capture and retrieval after the repository is implemented.
+
+## 2026-12-22T13:47:15+03:00 - Invalid-request regression tests
+
+- Actions: Added tests for unauthorized mutations, invalid roles and names, invalid paths and unchanged catalog after failures.
+- Changes: `backend/tests/test_api.py`.
+- Decisions: Check both HTTP responses and persistence, including that registration validation does not create directories.
+- Verification: Full suite passed with 11 backend tests.
+- Blockers: Starlette TestClient emits its existing httpx deprecation warning.
+- Next: Add snapshot API tests when capture endpoints are introduced.

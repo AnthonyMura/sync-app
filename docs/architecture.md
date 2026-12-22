@@ -1,0 +1,94 @@
+# Software architecture
+
+## Technology stack
+
+| Concern | Technology |
+| --- | --- |
+| Core engine | Python 3.13 |
+| Local API | FastAPI, Pydantic and WebSocket progress events |
+| Desktop | Electron with isolated renderer and preload bridge |
+| Web interface | React, TypeScript and Vite. Initial CSS styling, with Tailwind CSS and shadcn/ui planned for later shared components |
+| Files table | TanStack Table and TanStack Virtual |
+| Metadata | SQLite with migrations |
+| Content hashes | BLAKE3 |
+| Scanning and transfers | pathlib, os, shutil and bounded concurrent.futures |
+| Tabular comparison | Polars where benchmarks justify its use |
+| Optional filesystem watching | Watchdog |
+| Development and testing | uv, pytest, npm and Vitest |
+| Packaging | Windows desktop installer containing the packaged Python service |
+
+Electron launches and monitors the Python service. The UI calls a narrowly scoped preload API bridged to the authenticated loopback backend. The core engine is usable independently of Electron and FastAPI, which permits a later CLI without changing its semantics.
+
+## Planned source layout
+
+```text
+backend/
+  src/sync_app/
+    models/
+    storage/
+    scanner/
+    hashing/
+    snapshots/
+    diff/
+    planner/
+    executor/
+    history/
+    api/
+  tests/
+desktop/
+  src/
+    main/
+    preload/
+    renderer/
+  tests/
+docs/
+logs/
+backlog/
+skills/
+tools/
+```
+
+Actual ownership, dependency direction and module logs are maintained in the [module router](modules.md). Source paths are planned until bootstrap.
+
+## Data flow
+
+1. Storage exposes an accessible root and reports access errors.
+2. Scanner emits file observations. Hasher computes or reuses validated hashes.
+3. Snapshots persist an immutable view with completeness and provenance.
+4. Diff compares snapshots and an optional shared baseline.
+5. Planner converts selected differences into ordered proposed operations with preconditions.
+6. Executor rechecks preconditions and performs filesystem changes.
+7. History records per-operation outcomes, and snapshots can capture the resulting state.
+8. The local API and desktop display results with progress and cancellation controls.
+
+## Persistence and multiple computers
+
+SQLite is local to each installation. Store project and location IDs, device records, snapshot metadata and entries, hash cache data, plans, execution outcomes and successful synchronization baselines in the local database. Use transactional writes, schema migrations and foreign keys.
+
+To compare remote or offline locations, export versioned, immutable snapshot manifests to a user-selected filesystem exchange folder and import them on other PCs. The exchange may be a cloud-client folder, network share or manually transferred directory. Manifest metadata contains project, location, device and snapshot IDs, timestamp, schema version, completeness, hash algorithm and entries. It excludes machine-specific absolute paths and credentials. Use unique filenames, publish completed files atomically, validate imports and deduplicate by ID. The local SQLite database stays local. Project and location identity must be preserved through export and import. The initial workflow may use explicit export/import before automatic exchange is implemented.
+
+## Comparison semantics
+
+Relative paths are scoped to a registered location root. Preserve display casing and record normalization rules appropriate to each filesystem. Content hashes determine equality where available; timestamps and sizes are cache hints. Treat missing, unreadable, unsupported, offline and incomplete observations separately. A one-way copy may use two snapshots. A two-way conflict requires a valid common baseline. Identify potential moves by equal content and unambiguous matches; ambiguous matches remain suggestions.
+
+## Execution invariants
+
+- Scans, imported snapshots, diffs and plans are read-only with respect to project files.
+- Resolve and validate all paths under their registered roots. Reject unsafe paths, unsupported links, overlapping writable roots and ambiguous destination collisions.
+- Treat Windows junctions, symbolic links, reparse points, placeholder files, path length and case sensitivity explicitly.
+- Review destructive operations and conflicts before execution. An incomplete scan cannot authorize deletions.
+- Recheck source and destination preconditions before each operation. Copy into a temporary sibling file, verify content, then publish with an appropriate atomic replacement. Record failure if the filesystem cannot safely complete the operation.
+- Keep operation records durable and support interrupted runs and idempotent retry where possible. Never report success for a partial copy.
+- Exclude internal artifacts, temporary files and exchange metadata from scans when they are inside a registered root. Prefer metadata and version stores outside working roots.
+- Bound hashing and transfer concurrency, support cancellation and report concrete access errors.
+- Secure local API access using a loopback-only random port and per-launch secret. Limit renderer privileges and expose approved operations.
+
+## Verification strategy
+
+Use temporary directory fixtures for scan, diff, plan and execution tests. Cover empty folders, binary files, renames, file changes during hashing or transfer, inaccessible or disconnected roots, Windows-specific path cases, conflicts, failed copies and restart behavior. Test API contracts and UI state transitions separately. Use end-to-end fixtures across two local roots before introducing cloud folders.
+
+## Decisions awaiting implementation
+
+- Define snapshot manifest format, database schema and API DTOs alongside implementation.
+- Benchmark initial directory scans and comparison before choosing a Polars-based implementation.
+- Confirm Windows packaging and cloud-placeholder handling on real storage providers.

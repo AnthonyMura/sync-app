@@ -1,0 +1,48 @@
+# Project work log
+
+Module-specific implementation histories are routed through the [module index](docs/modules.md).
+
+## 2026-12-22T13:03:18+03:00 - Project foundation and agent routing
+
+- Actions: created the product requirements, architecture, development backlog, router, module specifications and independent work logs.
+- Changes: `AGENTS.md`, `README.md`, `docs/`, `logs/`, `backlog/`, `skills/`, `tools/check_docs.py`.
+- Decisions: Electron and React/TypeScript desktop, Python core with FastAPI, SQLite metadata, local filesystem adapters only, and manifest exchange between devices. The first implementation milestone is a read-only scan and comparison followed by safe local copies.
+- Verification: pending documentation validation.
+- Blockers: source code and dependency compatibility have yet to be implemented or tested.
+- Next: bootstrap the backend and desktop projects, beginning with domain models and storage.
+
+## 2026-12-22T13:03:58+03:00 - Scaffold verification
+
+- Actions: checked router length, relative links, module contracts, logs, skill registry and dated handoff entries.
+- Changes: `tools/check_docs.py`, `.markdownlint.json`, `LOG.md`.
+- Decisions: keep validation dependency-free so future agents can run it before installing product dependencies.
+- Verification: `python tools/check_docs.py` passed for all 11 modules. Offline markdownlint could not run because its npm package is unavailable in the local cache.
+- Blockers: no Git repository is present and the application implementation is pending.
+- Next: begin Stage 1 of the implementation backlog.
+
+## 2026-12-22T13:24:25+03:00 - Stage 1 foundation and initial scanning
+
+- Actions: Built the Python project, location registry and persistent SQLite schema, authenticated loopback API, Electron/React workspace and read-only scanner with streaming BLAKE3 hashing.
+- Changes: `backend/`, `desktop/`, `README.md`, `backlog/README.md`, `docs/architecture.md`, `docs/modules/`, `logs/`, `.gitignore`.
+- Decisions: Python 3.13 compatible with the resolved dependencies. Shared storage owns the SQLite schema infrastructure. Use a simple React CSS design for the initial desktop. No direct cloud APIs.
+- Verification: Nine backend tests passed, real HTTP loopback smoke passed, TypeScript/Vite build passed, hidden Electron renderer and Python bridge smoke passed. Dependency locks generated. Documentation validator pending final check.
+- Blockers: No Git repository present. Snapshot persistence, comparison, synchronization execution and provider-specific tests remain.
+- Next: Proceed with immutable snapshot repository and manifest format, then implement the diff engine and connect scan/capture UI.
+
+## 2026-12-22T13:24:41+03:00 - Foundation verification
+
+- Actions: verified all foundation acceptance tests, including the actual Electron process and renderer.
+- Changes: `LOG.md` and stage checkboxes in `backlog/README.md`.
+- Decisions: the first foundation stage and scanner milestone are ready for handoff. Continue development from immutable snapshot persistence.
+- Verification: nine backend tests passed, live HTTP smoke passed, hidden Electron smoke passed after temporary-data cleanup was corrected, production build passed, and `python tools/check_docs.py` passed for all 11 modules.
+- Blockers: no remaining blockers for foundation; the npm postinstall extraction issue was recovered by extracting the checksum-verified Electron archive. A Starlette TestClient deprecation warning remains.
+- Next: define and store snapshots, compare two states, then wire those capabilities into the desktop interface.
+
+## 2026-12-22T13:47:15+03:00 - Git baseline and application testing
+
+- Actions: Initialized local Git on main. Added unified test runner, expanded backend and desktop tests, and fixed a Windows fingerprint regression exposed by the tests.
+- Changes: `AGENTS.md`, `README.md`, `tools/test_app.py`, `backend/src/sync_app/hashing/__init__.py`, `backend/tests/`, `desktop/tests/smoke.cjs`, `logs/`.
+- Decisions: Commit verified code, dependency locks and development logs together. Keep local environments, caches, package installations, build output and databases excluded. Initial Git commit uses a temporary local agent author because the repository has no configured author.
+- Verification: `python tools/test_app.py` passed (11 backend tests, documentation checker, production build and actual Electron UI smoke).
+- Blockers: No Git remote or personal author identity is configured. Snapshot persistence and comparison remain open.
+- Next: Commit the initial project baseline, then proceed with immutable snapshots and comparison.
