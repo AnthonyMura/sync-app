@@ -25,9 +25,9 @@ Tasks are ordered to deliver a safe vertical slice before broader sync modes. Re
 
 ## Stage 4 - Advanced synchronization
 
-- [ ] Add reviewed mirror deletions.
+- [x] Add reviewed mirror deletions.
 - [ ] Add baseline-based two-way synchronization and conflict resolution.
-- [ ] Add versioned backups with recoverable prior content.
+- [x] Add versioned backups with recoverable prior content.
 - [ ] Test network shares, removable drives and cloud-client folders.
 - [ ] Package the Windows application with the Python backend.
 

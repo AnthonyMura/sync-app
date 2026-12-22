@@ -139,11 +139,15 @@ class Difference:
 class SyncMode(StrEnum):
     UPDATE = "update"
     MANUAL = "manual"
+    VERSIONED = "versioned"
+    MIRROR = "mirror"
 
 
 class OperationAction(StrEnum):
     COPY = "copy"
     CREATE_DIRECTORY = "create_directory"
+    DELETE_FILE = "delete_file"
+    DELETE_DIRECTORY = "delete_directory"
 
 
 class OperationStatus(StrEnum):
@@ -189,3 +193,16 @@ class SyncPlan:
     mode: SyncMode
     status: PlanStatus
     operations: tuple[SyncOperation, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class FileVersion:
+    id: str
+    project_id: str
+    location_id: str
+    path: str
+    content_hash: str
+    size: int
+    modified_ns: int
+    created_at: str
+    action: OperationAction

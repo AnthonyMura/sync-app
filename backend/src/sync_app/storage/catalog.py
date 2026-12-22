@@ -62,6 +62,8 @@ class Catalog:
             raise ValueError("Location is inaccessible or is not a directory")
         if self.database.path.resolve().is_relative_to(root):
             raise ValueError("Location contains the application metadata database")
+        if roots_overlap(root, self.database.version_directory.resolve()):
+            raise ValueError("Location overlaps the application version archive")
         location = Location(new_id(), project_id, self.device.id, clean_name(name), str(root),
                             role, availability)
         with self.database.transaction(write=True) as connection:

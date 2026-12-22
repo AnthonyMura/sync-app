@@ -73,13 +73,13 @@ export interface Comparison {
   right_issues: { path: string; message: string }[];
 }
 
-export type SyncMode = "update" | "manual";
+export type SyncMode = "update" | "manual" | "versioned" | "mirror";
 export type OperationStatus = "pending" | "running" | "succeeded" | "failed" | "cancelled" | "interrupted";
 export type PlanStatus = "preview" | "running" | "completed" | "partial" | "cancelled" | "interrupted";
 
 export interface SyncOperation {
   id: string;
-  action: "copy" | "create_directory";
+  action: "copy" | "create_directory" | "delete_file" | "delete_directory";
   source_path: string;
   destination_path: string;
   source_size: number | null;
@@ -109,6 +109,18 @@ export interface PlanInput {
   selected_paths?: string[];
 }
 
+export interface FileVersion {
+  id: string;
+  project_id: string;
+  location_id: string;
+  path: string;
+  content_hash: string;
+  size: number;
+  modified_ns: number;
+  created_at: string;
+  action: SyncOperation["action"];
+}
+
 export interface SyncBridge {
   health(): Promise<Health>;
   projects(): Promise<Project[]>;
@@ -129,4 +141,6 @@ export interface SyncBridge {
   plan(projectId: string, planId: string): Promise<SyncPlan>;
   executePlan(projectId: string, planId: string): Promise<SyncPlan>;
   cancelPlan(projectId: string, planId: string): Promise<SyncPlan>;
+  versions(projectId: string): Promise<FileVersion[]>;
+  restoreVersion(projectId: string, versionId: string, originalPath: string): Promise<boolean>;
 }

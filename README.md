@@ -55,7 +55,17 @@ The manifest contains relative paths, file metadata and content hashes.
 4. Review the proposed folder creations, copies and destination replacements. Click **Execute copy plan** to approve them.
 5. Review the persisted results and use **Scan destination** to save its updated state. Select the new snapshot for another comparison.
 
-Synchronization preserves destination-only files. A suggested move is a copy to the source name and preserves the previous destination name. If a reviewed source or destination changes before transfer, its operation fails and the result explains why. Retry unfinished operations or create a fresh plan from new snapshots. Mirror deletion, two-way conflict resolution and versioned backups remain subsequent milestones.
+Update and manual synchronization preserve destination-only files. A suggested move copies to the source name and preserves the previous destination name. If a reviewed source or destination changes before transfer, its operation fails and the result explains why. Retry unfinished operations or create a fresh plan from new snapshots.
+
+### Mirror and versioned backup
+
+- **Preview versioned backup** performs the update workflow while saving previous destination file contents before replacement.
+- **Preview mirror** reviews the copies, replacements and destination-only removals needed to match the source. It requires two complete snapshots. Unresolved file/folder type conflicts or case-only path conflicts must be resolved before mirroring.
+- **Saved file versions** lists archived contents with location, original relative path, timestamp and size. Click **Restore as…** to save an intact copy under a new filename.
+
+Mirror and versioned backups keep archived bytes and metadata locally, beside the application SQLite database in its version archive directory. Mirror removes only explicitly listed files and empty folders after checking current source absence and destination contents. If an earlier mirror operation fails, later removals are blocked. Existing file versions are verified before restoration. The archive has no automatic retention policy yet and is independent of the cloud client's upload state.
+
+Two-way synchronization and baseline conflict resolution remain subsequent milestones.
 
 ### Verify
 

@@ -37,3 +37,12 @@ Specification: [module contract](../docs/modules/storage.md).
 - Verification: Migration tests preserve v1 catalog and v2 snapshots. Exclusive lock test rejects a second owner and releases after close.
 - Blockers: Provider-specific filesystem capabilities and real removable or network drive testing are pending.
 - Next: Add future advanced sync policies and version storage to the migration sequence.
+
+## 2026-12-22T15:02:46+03:00 - Version archive schema and location safeguards
+
+- Actions: Added schema v4 with saved version records and an archive directory adjacent to the local metadata database. Reject registering roots that overlap the archive.
+- Changes: `backend/src/sync_app/storage/database.py`, `backend/src/sync_app/storage/catalog.py`, `backend/tests/test_sync.py`.
+- Decisions: Keep archived contents outside registered project locations. Preserve the existing schema v3 plan and attempt records.
+- Verification: Migration tests preserve previous plan history, snapshots and location records.
+- Blockers: Configurable archive storage and retention are pending.
+- Next: Design shared baseline persistence for two-way synchronization.

@@ -2,7 +2,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 SCHEMA_V1 = (
     "CREATE TABLE devices (id TEXT PRIMARY KEY, name TEXT NOT NULL)",
@@ -41,7 +41,15 @@ SCHEMA_V3 = (
     "status TEXT NOT NULL, message TEXT, recorded_at TEXT NOT NULL)",
 )
 
-MIGRATIONS = {1: SCHEMA_V1, 2: SCHEMA_V2, 3: SCHEMA_V3}
+SCHEMA_V4 = (
+    "CREATE TABLE file_versions (id TEXT PRIMARY KEY REFERENCES sync_operations(id), "
+    "project_id TEXT NOT NULL REFERENCES projects(id), location_id TEXT NOT NULL REFERENCES locations(id), "
+    "path TEXT NOT NULL, content_hash TEXT NOT NULL, size INTEGER NOT NULL, modified_ns INTEGER NOT NULL, "
+    "created_at TEXT NOT NULL, action TEXT NOT NULL)",
+    "CREATE INDEX file_versions_project ON file_versions(project_id, created_at DESC)",
+)
+
+MIGRATIONS = {1: SCHEMA_V1, 2: SCHEMA_V2, 3: SCHEMA_V3, 4: SCHEMA_V4}
 
 
 class Database:
@@ -56,6 +64,10 @@ class Database:
                 for statement in MIGRATIONS[target]:
                     connection.execute(statement)
                 connection.execute(f"PRAGMA user_version = {target}")
+
+    @property
+    def version_directory(self) -> Path:
+        return self.path.with_name(self.path.name + ".versions")
 
     @contextmanager
     def transaction(self, *, write=False):

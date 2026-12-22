@@ -19,3 +19,12 @@ Specification: [module contract](../docs/modules/planner.md).
 - Verification: Preview-only behavior, nested parent creation and manual selection tests passed.
 - Blockers: Mirror deletion, multi-target batches and two-way conflict planning are not implemented.
 - Next: Implement explicitly reviewed mirror deletion and baseline-aware conflict rules.
+
+## 2026-12-22T15:02:46+03:00 - Reviewed mirror and versioned update plans
+
+- Actions: Added protected update mode and mirror plans that order copies before file removals and deepest-first empty-folder removals.
+- Changes: `backend/src/sync_app/planner/__init__.py`, `backend/tests/test_sync.py`, `docs/modules/planner.md`.
+- Decisions: Require complete snapshots for mirrors. Reject ambiguous casing and unresolved case-only or type conflicts. Represent every destination removal as a reviewable operation.
+- Verification: Mirror plan and execution tests passed, including incomplete snapshot rejection, source reappearance and preserving unexpected destination contents.
+- Blockers: Two-way planning, shared baselines, and automatic type conflict handling remain pending.
+- Next: Design two-way reconciliation based on common baselines.

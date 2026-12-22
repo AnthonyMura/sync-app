@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
-const { mkdirSync, writeFileSync, readFileSync } = require("node:fs");
+const { mkdirSync, writeFileSync, readFileSync, existsSync } = require("node:fs");
 const { join, resolve } = require("node:path");
-const { app } = require("electron");
+const { app, dialog } = require("electron");
 
 const temporary = process.env.SYNC_APP_SMOKE_DIR;
 if (!temporary) throw new Error("Run the desktop smoke test through run-smoke.cjs");
@@ -12,7 +12,11 @@ mkdirSync(backup);
 writeFileSync(join(work, "report.txt"), "new version");
 writeFileSync(join(backup, "report.txt"), "old version");
 writeFileSync(join(work, "new.txt"), "new file");
+writeFileSync(join(work, "versioned.txt"), "latest version");
+writeFileSync(join(backup, "versioned.txt"), "previous version");
 writeFileSync(join(backup, "backup-only.txt"), "preserve");
+const restored = join(temporary, "restored.txt");
+dialog.showSaveDialog = async () => ({ canceled: false, filePath: restored });
 app.setPath("userData", temporary);
 app.setAppPath(resolve(__dirname, ".."));
 let exitCode = 1;
@@ -20,7 +24,7 @@ let exitCode = 1;
 const timeout = setTimeout(() => {
   console.error("Desktop smoke test timed out");
   app.quit();
-}, 30000);
+}, 45000);
 
 app.on("will-quit", () => {
   clearTimeout(timeout);
@@ -97,12 +101,17 @@ app.once("browser-window-created", (_event, window) => {
           const preview = document.querySelector(".plan-table").textContent;
           button("Execute copy plan").click();
           await until(() => document.querySelector(".plan-header .badge")?.textContent === "completed", "manual copy result");
-          await until(() => button("Preview update (2)"), "update preview button");
-          button("Preview update (2)").click();
+          await until(() => button("Preview versioned backup"), "versioned preview button");
+          button("Preview versioned backup").click();
+          await until(() => button("Execute versioned backup"), "reviewed versioned plan");
+          button("Execute versioned backup").click();
+          await until(() => document.querySelector(".plan-header .badge")?.textContent === "completed" &&
+            document.querySelector(".version-item")?.textContent.includes("versioned.txt"), "versioned copy result");
+          await until(() => button("Preview update (3)"), "update preview button");
+          button("Preview update (3)").click();
           await until(() => button("Execute copy plan"), "reviewed update plan");
           button("Execute copy plan").click();
           await until(() => document.querySelector(".plan-header .badge")?.textContent === "completed", "update copy result");
-          const plans = await window.sync.plans(project.id);
           await until(() => button("Scan destination"), "post-copy scan button");
           button("Scan destination").click();
           await until(() => document.querySelectorAll(".snapshot-row").length === 3, "new destination snapshot");
@@ -117,6 +126,19 @@ app.once("browser-window-created", (_event, window) => {
             return text.includes("backup-only.txt") && !text.includes("report.txt") && !text.includes("new.txt");
           }, "post-copy comparison");
           const afterSync = document.querySelector(".comparison-table").textContent;
+          await until(() => button("Preview mirror"), "mirror preview button");
+          button("Preview mirror").click();
+          await until(() => button("Execute mirror plan"), "reviewed mirror plan");
+          const mirrorPreview = document.querySelector(".plan-table").textContent;
+          button("Execute mirror plan").click();
+          await until(() => document.querySelector(".plan-header .badge")?.textContent === "completed" &&
+            [...document.querySelectorAll(".version-item")].some(row => row.textContent.includes("backup-only.txt")), "mirror result and saved version");
+          const versionRow = [...document.querySelectorAll(".version-item")]
+            .find(row => row.textContent.includes("versioned.txt"));
+          button("Restore as…", versionRow).click();
+          await until(() => document.querySelector("[role=status]")?.textContent.includes("restored") ||
+            document.body.textContent.includes("Saved version restored as a new file"), "restored version");
+          const plans = await window.sync.plans(project.id);
           return {
             health: health.status,
             count: locations.length,
@@ -126,6 +148,7 @@ app.once("browser-window-created", (_event, window) => {
             differences,
             preview,
             afterSync,
+            mirrorPreview,
             plans: plans.map(plan => ({ status: plan.status, mode: plan.mode })),
           };
         })()
@@ -140,11 +163,18 @@ app.once("browser-window-created", (_event, window) => {
       assert.match(state.differences, /Left only|Right only/);
       assert.match(state.preview, /Replace file/);
       assert.doesNotMatch(state.afterSync, /Modified|report\.txt|new\.txt/);
-      assert.deepEqual(state.plans, [{ status: "completed", mode: "update" }, { status: "completed", mode: "manual" }]);
+      assert.match(state.mirrorPreview, /Remove file/);
+      assert.match(state.mirrorPreview, /backup-only\.txt/);
+      assert.deepEqual(state.plans, [
+        { status: "completed", mode: "mirror" }, { status: "completed", mode: "update" },
+        { status: "completed", mode: "versioned" }, { status: "completed", mode: "manual" },
+      ]);
       assert.equal(readFileSync(join(backup, "report.txt"), "utf8"), "new version");
       assert.equal(readFileSync(join(backup, "new.txt"), "utf8"), "new file");
-      assert.equal(readFileSync(join(backup, "backup-only.txt"), "utf8"), "preserve");
-      console.log("Desktop smoke passed: scans, comparison, selective copy, update, and preservation of destination-only files.");
+      assert.equal(readFileSync(join(backup, "versioned.txt"), "utf8"), "latest version");
+      assert.equal(existsSync(join(backup, "backup-only.txt")), false);
+      assert.equal(readFileSync(restored, "utf8"), "previous version");
+      console.log("Desktop smoke passed: selective copy, update, versioned backup, mirror and version restoration.");
       exitCode = 0;
     } catch (error) {
       console.error(error);

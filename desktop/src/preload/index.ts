@@ -21,6 +21,9 @@ const bridge: SyncBridge = {
   plan: (projectId, planId) => ipcRenderer.invoke("sync:plan", projectId, planId),
   executePlan: (projectId, planId) => ipcRenderer.invoke("sync:execute-plan", projectId, planId),
   cancelPlan: (projectId, planId) => ipcRenderer.invoke("sync:cancel-plan", projectId, planId),
+  versions: (projectId) => ipcRenderer.invoke("sync:versions", projectId),
+  restoreVersion: (projectId, versionId, originalPath) =>
+    ipcRenderer.invoke("sync:restore-version", projectId, versionId, originalPath),
 };
 
 contextBridge.exposeInMainWorld("sync", bridge);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, FolderPlus, Copy } from "lucide-react";
-import type { Comparison, Difference, Location, SyncMode, SyncPlan } from "../shared/contracts";
+import { ArrowRight, Check, FolderPlus, Copy, Trash2, Download } from "lucide-react";
+import type { Comparison, Difference, FileVersion, Location, SyncMode, SyncPlan } from "../shared/contracts";
 
 export type Direction = "left_to_right" | "right_to_left";
 
@@ -39,11 +39,14 @@ export default function SyncPlanPanel({
   onDirectionChange, onSelectAll, onRunning, onScanDestination,
 }: Props) {
   const [history, setHistory] = useState<SyncPlan[]>([]);
+  const [versions, setVersions] = useState<FileVersion[]>([]);
   const [plan, setPlan] = useState<SyncPlan>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [page, setPage] = useState(0);
   const [showHistory, setShowHistory] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
+  const [notice, setNotice] = useState("");
   const running = history.some(item => item.status === "running") || plan?.status === "running";
   const runningId = plan?.status === "running" ? plan.id : history.find(item => item.status === "running")?.id;
 
@@ -59,9 +62,10 @@ export default function SyncPlanPanel({
 
   useEffect(() => {
     let active = true;
-    window.sync.plans(projectId).then(items => {
+    Promise.all([window.sync.plans(projectId), window.sync.versions(projectId)]).then(([items, saved]) => {
       if (!active) return;
       setHistory(items);
+      setVersions(saved);
       setPlan(items.find(item => item.status === "running"));
     }).catch(cause => { if (active) setError(String(cause)); });
     return () => { active = false; };
@@ -82,8 +86,15 @@ export default function SyncPlanPanel({
       try {
         const updated = await window.sync.plan(projectId, runningId!);
         if (!active) return;
+        if (updated.status !== "running") {
+          const saved = await window.sync.versions(projectId);
+          if (active) {
+            setVersions(saved);
+            remember(updated);
+          }
+          return;
+        }
         remember(updated);
-        if (updated.status !== "running") return;
       } catch (cause) {
         if (active) setError(String(cause));
       }
@@ -131,12 +142,29 @@ export default function SyncPlanPanel({
     catch (cause) { setError(String(cause)); }
   }
 
+  async function restore(version: FileVersion) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      if (await window.sync.restoreVersion(projectId, version.id, version.path)) {
+        setNotice("Saved version restored as a new file.");
+      }
+    } catch (cause) {
+      setError(String(cause));
+    } finally { setBusy(false); }
+  }
+
   const canPlan = comparison && comparison.left.location_id !== comparison.right.location_id &&
     [comparison.left.location_id, comparison.right.location_id].every(id =>
       locations.some(location => location.id === id && location.availability === "available"));
   const finished = plan?.operations.filter(item => !["pending", "running"].includes(item.status)).length ?? 0;
   const succeeded = plan?.operations.filter(item => item.status === "succeeded").length ?? 0;
   const replacements = plan?.operations.filter(item => item.action === "copy" && item.destination_hash).length ?? 0;
+  const removals = plan?.operations.filter(item => item.action === "delete_file" || item.action === "delete_directory").length ?? 0;
+  const mirrorEligible = comparison?.left.complete && comparison.right.complete &&
+    comparison.differences.some(item => item.status !== "unchanged");
+  const protectedCopies = plan?.mode === "versioned" || plan?.mode === "mirror";
   const pages = Math.max(1, Math.ceil((plan?.operations.length ?? 0) / operationPageSize));
   const currentPage = Math.min(page, pages - 1);
   const retryable = plan && ["partial", "cancelled", "interrupted"].includes(plan.status);
@@ -144,6 +172,7 @@ export default function SyncPlanPanel({
   return (
     <section className="sync-section">
       {error && <div role="alert" className="error">{error}</div>}
+      {notice && <div role="status" className="notice">{notice}<button className="subtle" onClick={() => setNotice("")}>Dismiss</button></div>}
       {comparison && (
         <div className="surface sync-controls">
           <div className="section-title"><h2>Synchronize</h2><span>{selected.length} selected</span></div>
@@ -159,12 +188,16 @@ export default function SyncPlanPanel({
             <button className="subtle" disabled={!selected.length || running || busy} onClick={() => onSelectAll([])}>Clear</button>
           </div>
           {!canPlan && <p className="sync-hint">Copy plans require two distinct locations available on this computer.</p>}
-          <p className="sync-hint">Update copies new and modified entries. Destination-only files are preserved.</p>
+          <p className="sync-hint">Update preserves destination-only files. Versioned backup also saves replaced contents. Mirror reviews and removes destination-only entries.</p>
           <div className="sync-actions">
             <button className="subtle" disabled={!connected || !canPlan || !eligible.length || running || busy || scanBusy}
               onClick={() => void preview("update")}>Preview update ({eligible.length})</button>
             <button className="primary" disabled={!connected || !canPlan || !selected.length || running || busy || scanBusy}
               onClick={() => void preview("manual")}>Preview selected ({selected.length})</button>
+            <button className="subtle" disabled={!connected || !canPlan || !eligible.length || running || busy || scanBusy}
+              onClick={() => void preview("versioned")}>Preview versioned backup</button>
+            <button className="subtle danger-outline" disabled={!connected || !canPlan || !mirrorEligible || running || busy || scanBusy}
+              onClick={() => void preview("mirror")}>Preview mirror</button>
           </div>
         </div>
       )}
@@ -172,7 +205,8 @@ export default function SyncPlanPanel({
         <div className="surface sync-plan">
           <div className="plan-header">
             <div>
-              <h2>{plan.status === "preview" ? "Review copy plan" : "Synchronization results"}</h2>
+              <h2>{plan.status === "preview" ? plan.mode === "mirror" ? "Review mirror plan" :
+                plan.mode === "versioned" ? "Review versioned backup" : "Review copy plan" : "Synchronization results"}</h2>
               <p>{locationName(plan.source_location_id)} <ArrowRight size={14}/> {locationName(plan.destination_location_id)}</p>
             </div>
             <span className={`badge ${plan.status === "completed" ? "complete" : "incomplete"}`}>{plan.status}</span>
@@ -180,10 +214,15 @@ export default function SyncPlanPanel({
           <div className="plan-summary">
             <span><strong>{plan.operations.length}</strong> operations</span>
             <span><strong>{replacements}</strong> replacements</span>
+            {removals > 0 && <span className="removal-count"><strong>{removals}</strong> removals</span>}
             <span><strong>{succeeded}</strong> succeeded</span>
           </div>
-          {plan.status === "preview" && replacements > 0 &&
-            <div className="warning">Review the listed replacements. Executing will overwrite those destination files if they still match the saved snapshot.</div>}
+          {plan.status === "preview" && (replacements > 0 || removals > 0) &&
+            <div className="warning">
+              {removals > 0 ? "Mirror will remove the listed destination files and empty folders after checking the source and destination. " : ""}
+              {replacements > 0 ? "Reviewed replacements overwrite destination files if they still match the saved snapshot. " : ""}
+              {protectedCopies ? "Prior file contents are saved locally before replacement or removal." : ""}
+            </div>}
           {plan.status === "running" && (
             <div className="plan-progress">
               <progress max={plan.operations.length} value={finished}/>
@@ -199,8 +238,10 @@ export default function SyncPlanPanel({
               <tbody>
                 {plan.operations.slice(currentPage * operationPageSize, (currentPage + 1) * operationPageSize).map(operation => (
                   <tr key={operation.id}>
-                    <td><span className="operation-type">{operation.action === "create_directory" ? <FolderPlus size={16}/> : <Copy size={15}/>}
-                      {operation.action === "create_directory" ? "Create folder" : operation.destination_hash ? "Replace file" : "Copy file"}</span></td>
+                    <td><span className={`operation-type ${operation.action.startsWith("delete") ? "removal-count" : ""}`}>
+                      {operation.action === "create_directory" ? <FolderPlus size={16}/> : operation.action.startsWith("delete") ? <Trash2 size={15}/> : <Copy size={15}/>}
+                      {operation.action === "delete_file" ? "Remove file" : operation.action === "delete_directory" ? "Remove folder" :
+                        operation.action === "create_directory" ? "Create folder" : operation.destination_hash ? "Replace file" : "Copy file"}</span></td>
                     <td title={operation.source_path}>{operation.destination_path}</td>
                     <td><span className={`operation-status ${operation.status}`}>{operation.status === "succeeded" && <Check size={14}/>}
                       {operation.status}</span>{operation.message && <small className="operation-message">{operation.message}</small>}</td>
@@ -223,8 +264,9 @@ export default function SyncPlanPanel({
                   <button className="subtle" disabled={!connected || running || scanBusy ||
                     !locations.some(location => location.id === plan.destination_location_id && location.availability === "available")}
                     onClick={() => onScanDestination(plan.destination_location_id)}>Scan destination</button>}
-                {(plan.status === "preview" || retryable) && <button className="primary" disabled={!connected || running || busy || scanBusy}
-                  onClick={() => void execute()}>{retryable ? "Retry unfinished operations" : "Execute copy plan"}</button>}
+                {(plan.status === "preview" || retryable) && <button className={plan.mode === "mirror" ? "primary danger-button" : "primary"} disabled={!connected || running || busy || scanBusy}
+                  onClick={() => void execute()}>{retryable ? "Retry unfinished operations" :
+                    plan.mode === "mirror" ? "Execute mirror plan" : plan.mode === "versioned" ? "Execute versioned backup" : "Execute copy plan"}</button>}
               </>}
           </div>
         </div>
@@ -235,11 +277,29 @@ export default function SyncPlanPanel({
           {(showHistory ? history : history.slice(0, 3)).map(item => (
             <button className="history-item" key={item.id} onClick={() => { setPlan(item); setPage(0); }}>
               <div><strong>{locationName(item.source_location_id)} → {locationName(item.destination_location_id)}</strong>
-                <small>{new Date(item.created_at).toLocaleString()} · {item.operations.length} operations</small></div>
+                <small>{new Date(item.created_at).toLocaleString()} · {item.mode} · {item.operations.length} operations</small></div>
               <span className={`badge ${item.status === "completed" ? "complete" : "incomplete"}`}>{item.status}</span>
             </button>
           ))}
           {history.length > 3 && <button className="history-more subtle" onClick={() => setShowHistory(!showHistory)}>{showHistory ? "Show recent only" : "Show all plans"}</button>}
+        </div>
+      )}
+      {versions.length > 0 && (
+        <div className="surface sync-history">
+          <div className="section-title"><h2>Saved file versions</h2><span>{versions.length} versions</span></div>
+          {(showVersions ? versions : versions.slice(0, 5)).map(version => (
+            <div className="version-item" key={version.id}>
+              <div className="location-main">
+                <h3 title={version.path}>{version.path}</h3>
+                <span>{locationName(version.location_id)} · {new Date(version.created_at).toLocaleString()} · {version.size.toLocaleString()} bytes</span>
+                <span>{version.action === "delete_file" ? "Before removal" : "Before replacement"}</span>
+              </div>
+              <button className="subtle" disabled={!connected || running || busy || scanBusy} onClick={() => void restore(version)}>
+                <Download size={15}/> Restore as…
+              </button>
+            </div>
+          ))}
+          {versions.length > 5 && <button className="history-more subtle" onClick={() => setShowVersions(!showVersions)}>{showVersions ? "Show recent only" : "Show all versions"}</button>}
         </div>
       )}
     </section>

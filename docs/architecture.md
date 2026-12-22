@@ -71,6 +71,8 @@ Schema v2 adds snapshots, entries and scan issues while preserving all v1 projec
 
 Schema v3 adds durable synchronization plans, ordered operations and attempt records. The local service acquires an OS-held lock for its metadata database before recovering abandoned running operations after a process restart. Only one synchronization can run at a time, and the API coordinates capture jobs with execution.
 
+Schema v4 adds the version archive catalog while preserving all previous plans and snapshots. Original file bytes are stored locally in a directory adjacent to the SQLite database, with one verified content file per protected operation. The archive path cannot overlap a registered project root.
+
 ## Comparison semantics
 
 Relative paths are scoped to a registered location root. Preserve display casing and record normalization rules appropriate to each filesystem. Content hashes determine equality where available; timestamps and sizes are cache hints. Treat missing, unreadable, unsupported, offline and incomplete observations separately. A one-way copy may use two snapshots. A two-way conflict requires a valid common baseline. Identify potential moves by equal content and unambiguous matches; ambiguous matches remain suggestions.
@@ -84,6 +86,12 @@ Plans use two snapshots and registered locations on the same local device. Updat
 Each file operation records the intended source hash and size, plus the expected destination hash or an absent destination. The executor checks live paths and contents, stages a sibling temporary file, verifies its BLAKE3 hash, preserves the source modification timestamp, and rechecks the target immediately before publishing. New files are published without clobbering existing destinations. Reviewed replacements use filesystem atomic replacement, with the usual small concurrency window between the final check and publication. Interrupted operations can be retried, and a destination already matching the planned source is treated as satisfied. Other filesystem clients can still change files independently after an operation succeeds.
 
 Cancellation stops between operations and while staging files. Previously completed operations remain recorded. A retry processes unfinished operations only. Staging filenames use the reserved `.sync-app-transfer-*.tmp` pattern, and scans ignore them. An abrupt process exit can leave a staging file in the destination folder. Automatic orphan cleanup and baseline selection are future work.
+
+## Protected mirror and versioned backup
+
+Versioned backup is an update plan with recoverable copies of replaced destination files. Mirror plans require complete observations on both sides. They copy new and changed files, then remove destination-only files and finally empty folders in deepest-first order. Type changes and case-only path conflicts are rejected for explicit resolution. Every file removal and replacement in mirror mode requires successfully archived and verified prior bytes. If an earlier mirror operation fails, later removals are blocked. The executor checks live source absence, including case-equivalent names, and rechecks destination hashes before removing files. Directory removal uses non-recursive removal and fails for unexpected contents.
+
+Archive paths and identifiers are derived from operation IDs. The service publishes verified archive content before recording version metadata, then performs the reviewed mutation. Retry can recover an already-published archive whose metadata transaction was interrupted. Existing archive records and contents are validated before reuse. Versions are recoverable as new files through a no-clobber restore. The archive is local to the current installation, has no automatic retention policy, and is separate from snapshot manifest exchange.
 
 ## Execution invariants
 
@@ -103,6 +111,6 @@ Use temporary directory fixtures for scan, diff, plan and execution tests. Cover
 
 ## Decisions awaiting implementation
 
-- Define baseline and recoverable versioned backup schema alongside advanced synchronization.
+- Define the shared baseline schema and two-way conflict resolution.
 - Benchmark initial directory scans and comparison before choosing a Polars-based implementation.
 - Confirm Windows packaging and cloud-placeholder handling on real storage providers.

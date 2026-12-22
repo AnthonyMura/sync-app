@@ -19,3 +19,12 @@ Specification: [module contract](../docs/modules/history.md).
 - Verification: Tests passed for stored plans, restart persistence, interrupted recovery and idempotent retry.
 - Blockers: Common synchronization baselines, versioned backup metadata and attempt-detail UI remain pending.
 - Next: Introduce a durable shared-baseline model with advanced synchronization.
+
+## 2026-12-22T15:02:46+03:00 - Recoverable file version catalog
+
+- Actions: Added the local archive repository for version records, archive path verification, lookup and listing.
+- Changes: `backend/src/sync_app/history/versions.py`, `docs/modules/history.md`.
+- Decisions: Use one archive file per protected operation ID. A retry can recover a verified archive published before its metadata transaction succeeded. Retain archived versions until a retention policy is explicitly introduced.
+- Verification: Verified archive round trips, migration, interrupted metadata publication and invalid restore targets.
+- Blockers: Archive retention, configurable archive directory and version exchange across PCs are not implemented. Baselines remain pending.
+- Next: Persist common baselines and conflict resolution history.

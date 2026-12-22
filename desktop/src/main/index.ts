@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import { spawn, ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { join } from "node:path";
+import { join, parse } from "node:path";
 import { createInterface } from "node:readline";
 import type { LocationInput, PlanInput } from "../shared/contracts";
 
@@ -106,6 +106,21 @@ function registerHandlers() {
     request(`/projects/${encodeURIComponent(projectId)}/plans/${encodeURIComponent(planId)}/execute`, {}));
   ipcMain.handle("sync:cancel-plan", (_event, projectId: string, planId: string) =>
     request(`/projects/${encodeURIComponent(projectId)}/plans/${encodeURIComponent(planId)}/cancel`, {}));
+  ipcMain.handle("sync:versions", (_event, projectId: string) =>
+    request(`/projects/${encodeURIComponent(projectId)}/versions`));
+  ipcMain.handle("sync:restore-version", async (event, projectId: string, versionId: string, originalPath: string) => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window) return false;
+    const file = parse(originalPath);
+    const result = await dialog.showSaveDialog(window, {
+      title: "Restore saved version as a new file",
+      defaultPath: `${file.name}-restored${file.ext}`,
+    });
+    if (result.canceled || !result.filePath) return false;
+    await request(`/projects/${encodeURIComponent(projectId)}/versions/${encodeURIComponent(versionId)}/restore`,
+      { path: result.filePath }, 120000);
+    return true;
+  });
   ipcMain.handle("sync:export-snapshot", async (event, projectId: string, snapshotId: string) => {
     const window = BrowserWindow.fromWebContents(event.sender);
     if (!window) return false;

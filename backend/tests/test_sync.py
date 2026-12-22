@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 from sync_app.api import create_app
 from sync_app.executor import SyncExecutor, copy_file
 from sync_app.history import SyncHistory
-from sync_app.models import LocationRole, OperationStatus, PlanStatus, SyncMode
+from sync_app.history.versions import VersionStore
+from sync_app.models import LocationRole, OperationAction, OperationStatus, PlanStatus, SyncMode
 from sync_app.planner import create_plan
 from sync_app.scanner import scan_directory
 from sync_app.snapshots.repository import SnapshotRepository
@@ -213,3 +214,170 @@ def test_new_destination_created_at_publication_is_never_overwritten(workspace, 
     target = Path(destination.root) / "nested" / "new.bin"
     assert target.read_bytes() == b"created by another program"
     assert not list(target.parent.glob(".sync-app-transfer-*.tmp"))
+
+
+def test_versioned_update_preserves_replaced_content_and_restores_copy(workspace, tmp_path):
+    _, _, destination, _, _, history = workspace
+    backup = Path(destination.root)
+    plan = plan_for(workspace, SyncMode.VERSIONED)
+    store = VersionStore(history.database)
+    assert store.list(plan.project_id) == []
+    assert (backup / "report.txt").read_bytes() == b"old report"
+    result = run_plan(workspace, plan)
+    assert result.status == PlanStatus.COMPLETED
+    assert (backup / "report.txt").read_bytes() == b"new report"
+    assert (backup / "backup-only.txt").read_bytes() == b"keep"
+    versions = store.list(plan.project_id)
+    assert len(versions) == 1
+    version = versions[0]
+    assert version.path == "report.txt"
+    assert store.content_path(version.id).read_bytes() == b"old report"
+    from sync_app.executor import restore_version_copy
+    restored = tmp_path / "restored.txt"
+    restore_version_copy(store, version, restored)
+    assert restored.read_bytes() == b"old report"
+    with pytest.raises(ValueError, match="new filename"):
+        restore_version_copy(store, version, backup / "report.txt")
+    assert (backup / "report.txt").read_bytes() == b"new report"
+
+
+def test_mirror_preserves_removed_files_and_removes_only_empty_directories(workspace):
+    catalog, source, destination, left, _, history = workspace
+    backup = Path(destination.root)
+    (backup / "old").mkdir()
+    (backup / "old" / "nested").mkdir()
+    (backup / "old" / "nested" / "archive.bin").write_bytes(b"archived")
+    repo = SnapshotRepository(history.database)
+    right = repo.get(repo.capture(destination, scan_directory(backup)).id)
+    workspace = catalog, source, destination, left, right, history
+    plan = plan_for(workspace, SyncMode.MIRROR)
+    assert any(operation.action == OperationAction.DELETE_FILE for operation in plan.operations)
+    assert any(operation.action == OperationAction.DELETE_DIRECTORY for operation in plan.operations)
+    assert (backup / "backup-only.txt").exists()
+    result = run_plan(workspace, plan)
+    assert result.status == PlanStatus.COMPLETED
+    assert not (backup / "backup-only.txt").exists()
+    assert not (backup / "old").exists()
+    assert (backup / "report.txt").read_bytes() == b"new report"
+    store = VersionStore(history.database)
+    versions = {version.path: store.content_path(version.id).read_bytes() for version in store.list(plan.project_id)}
+    assert versions == {"backup-only.txt": b"keep", "old/nested/archive.bin": b"archived", "report.txt": b"old report"}
+    from sync_app.diff import compare_snapshots
+    from sync_app.models import DifferenceStatus
+    current = repo.get(repo.capture(destination, scan_directory(backup)).id)
+    assert all(item.status == DifferenceStatus.UNCHANGED for item in compare_snapshots(left, current))
+
+
+def test_mirror_requires_complete_snapshots_and_rejects_live_source_reappearance(workspace):
+    from dataclasses import replace
+    catalog, source, destination, left, right, history = workspace
+    incomplete = replace(left, summary=replace(left.summary, complete=False))
+    with pytest.raises(ValueError, match="complete"):
+        create_plan(incomplete, right, source, destination, catalog.device.id, SyncMode.MIRROR)
+    plan = plan_for(workspace, SyncMode.MIRROR)
+    (Path(source.root) / "backup-only.txt").write_bytes(b"new source")
+    result = run_plan(workspace, plan)
+    assert result.status == PlanStatus.PARTIAL
+    assert (Path(destination.root) / "backup-only.txt").read_bytes() == b"keep"
+    assert any(operation.status == OperationStatus.FAILED and "Source now contains" in operation.message
+               for operation in result.operations)
+
+
+def test_mirror_blocks_removals_after_failed_copy_and_preserves_changed_target(workspace):
+    _, source, destination, _, _, history = workspace
+    work, backup = Path(source.root), Path(destination.root)
+    plan = plan_for(workspace, SyncMode.MIRROR)
+    (work / "report.txt").write_bytes(b"unexpected source change")
+    result = run_plan(workspace, plan)
+    assert result.status == PlanStatus.PARTIAL
+    assert (backup / "backup-only.txt").read_bytes() == b"keep"
+    assert any(operation.action == OperationAction.DELETE_FILE and "blocked" in operation.message
+               for operation in result.operations)
+    (work / "report.txt").write_bytes(b"new report")
+    (backup / "backup-only.txt").write_bytes(b"new destination edit")
+    result = run_plan(workspace, plan)
+    assert result.status == PlanStatus.PARTIAL
+    assert (backup / "backup-only.txt").read_bytes() == b"new destination edit"
+    assert not any(version.path == "backup-only.txt" for version in VersionStore(history.database).list(plan.project_id))
+
+
+def test_archive_failure_refuses_replacement_and_retry_recovers_staged_version(workspace, monkeypatch):
+    _, _, destination, _, _, history = workspace
+    backup = Path(destination.root)
+    plan = plan_for(workspace, SyncMode.VERSIONED)
+    original_save = VersionStore.save
+
+    def fail_save(*args):
+        raise OSError("Simulated metadata write failure")
+
+    monkeypatch.setattr(VersionStore, "save", fail_save)
+    result = run_plan(workspace, plan)
+    assert result.status == PlanStatus.PARTIAL
+    assert (backup / "report.txt").read_bytes() == b"old report"
+    assert VersionStore(history.database).list(plan.project_id) == []
+    monkeypatch.setattr(VersionStore, "save", original_save)
+    result = run_plan(workspace, plan)
+    assert result.status == PlanStatus.COMPLETED
+    store = VersionStore(history.database)
+    version = store.list(plan.project_id)[0]
+    assert store.content_path(version.id).read_bytes() == b"old report"
+    assert (backup / "report.txt").read_bytes() == b"new report"
+
+
+def test_restore_api_preserves_archived_bytes(workspace, tmp_path):
+    catalog, _, _, _, _, history = workspace
+    plan = plan_for(workspace, SyncMode.VERSIONED)
+    assert run_plan(workspace, plan).status == PlanStatus.COMPLETED
+    with TestClient(create_app(history.database.path, "secret")) as client:
+        client.headers["Authorization"] = "Bearer secret"
+        route = f"/projects/{plan.project_id}/versions"
+        version = client.get(route).json()[0]
+        target = tmp_path / "restored-report.txt"
+        assert client.post(f"{route}/{version['id']}/restore", json={"path": str(target)}).status_code == 200
+        assert target.read_bytes() == b"old report"
+        assert client.post(f"{route}/{version['id']}/restore", json={"path": str(target)}).status_code == 400
+        assert target.read_bytes() == b"old report"
+
+
+def test_v3_plan_history_survives_version_archive_migration(workspace):
+    _, _, _, _, _, history = workspace
+    plan = plan_for(workspace, SyncMode.MANUAL, ["report.txt"])
+    result = run_plan(workspace, plan)
+    with history.database.transaction(write=True) as connection:
+        connection.execute("DROP TABLE file_versions")
+        connection.execute("PRAGMA user_version = 3")
+    migrated = SyncHistory(Database(history.database.path))
+    assert migrated.get(plan.project_id, plan.id) == result
+    assert VersionStore(migrated.database).list(plan.project_id) == []
+
+
+def test_mirror_never_recursively_removes_new_destination_content(workspace):
+    catalog, source, destination, left, _, history = workspace
+    backup = Path(destination.root)
+    removed = backup / "old-folder"
+    removed.mkdir()
+    repo = SnapshotRepository(history.database)
+    right = repo.get(repo.capture(destination, scan_directory(backup)).id)
+    workspace = catalog, source, destination, left, right, history
+    plan = plan_for(workspace, SyncMode.MIRROR)
+    unexpected = removed / "new-after-scan.txt"
+    unexpected.write_bytes(b"keep")
+    result = run_plan(workspace, plan)
+    assert result.status == PlanStatus.PARTIAL
+    assert unexpected.read_bytes() == b"keep"
+    assert any(item.destination_path == "old-folder" and item.status == OperationStatus.FAILED
+               for item in result.operations)
+
+
+def test_corrupt_archive_cannot_be_restored(workspace, tmp_path):
+    _, _, _, _, _, history = workspace
+    plan = plan_for(workspace, SyncMode.VERSIONED)
+    assert run_plan(workspace, plan).status == PlanStatus.COMPLETED
+    store = VersionStore(history.database)
+    version = store.list(plan.project_id)[0]
+    store.content_path(version.id).write_bytes(b"corrupted")
+    from sync_app.executor import restore_version_copy
+    path = tmp_path / "restored.txt"
+    with pytest.raises(ValueError, match="failed content verification"):
+        restore_version_copy(store, version, path)
+    assert not path.exists()

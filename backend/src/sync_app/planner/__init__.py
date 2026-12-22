@@ -43,6 +43,15 @@ def create_plan(source: Snapshot, destination: Snapshot, source_location: Locati
     ):
         raise ValueError("Snapshots do not identify the selected locations")
     source_index, destination_index = _index(source), _index(destination)
+    if mode == SyncMode.MIRROR:
+        if not source.summary.complete or not destination.summary.complete:
+            raise ValueError("Mirror requires complete source and destination snapshots")
+        if any(len(entries) != 1 for index in (source_index, destination_index) for entries in index.values()):
+            raise ValueError("Mirror cannot resolve ambiguous path casing")
+        for key in source_index.keys() & destination_index.keys():
+            lhs, rhs = source_index[key][0], destination_index[key][0]
+            if lhs.kind != rhs.kind or lhs.path != rhs.path:
+                raise ValueError(f"Mirror requires resolving the type or case-spelling conflict at {lhs.path}")
     candidates = {}
     for item in compare_snapshots(source, destination):
         entry = item.left
@@ -65,8 +74,8 @@ def create_plan(source: Snapshot, destination: Snapshot, source_location: Locati
             raise ValueError("Selection includes a difference that cannot be copied safely")
         candidates = {path: candidates[path] for path in selected_paths}
     elif selected_paths is not None:
-        raise ValueError("Update mode includes all eligible differences")
-    if not candidates:
+        raise ValueError("This mode includes all eligible differences")
+    if not candidates and mode != SyncMode.MIRROR:
         raise ValueError("No eligible files or directories to copy")
 
     operations: dict[str, SyncOperation] = {}
@@ -121,6 +130,23 @@ def create_plan(source: Snapshot, destination: Snapshot, source_location: Locati
         operation.action != OperationAction.CREATE_DIRECTORY,
         operation.destination_path.count("/"), operation.destination_path.casefold(),
     )))
+    if mode == SyncMode.MIRROR:
+        removals = []
+        for key in destination_index.keys() - source_index.keys():
+            entry = destination_index[key][0]
+            if entry.kind == EntryKind.FILE and entry.content_hash:
+                action = OperationAction.DELETE_FILE
+            elif entry.kind == EntryKind.DIRECTORY:
+                action = OperationAction.DELETE_DIRECTORY
+            else:
+                raise ValueError(f"Mirror cannot safely remove an unknown entry: {entry.path}")
+            removals.append(SyncOperation(new_id(), action, entry.path, entry.path, None, None, entry.content_hash))
+        ordered += tuple(sorted(removals, key=lambda operation: (
+            operation.action != OperationAction.DELETE_FILE,
+            -operation.destination_path.count("/"), operation.destination_path.casefold(),
+        )))
+    if not ordered:
+        raise ValueError("No eligible differences to synchronize")
     return SyncPlan(new_id(), source.summary.project_id, source.summary.id, destination.summary.id,
                     source_location.id, destination_location.id, datetime.now(timezone.utc).isoformat(),
                     mode, PlanStatus.PREVIEW, ordered)

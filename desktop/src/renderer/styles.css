@@ -855,6 +855,43 @@ h2 {
   margin-top: 3px;
 }
 
+.danger-outline {
+  color: #a94848;
+  border-color: #e8c4c4;
+}
+
+.danger-button {
+  color: #fff;
+  background: #ad4242;
+  border-color: #ad4242;
+}
+
+.danger-button:hover {
+  background: #933535;
+}
+
+.removal-count {
+  color: #a94848;
+}
+
+.version-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #edf0f3;
+  padding: 11px 8px;
+}
+
+.version-item .location-main h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.version-item .subtle {
+  flex-shrink: 0;
+}
+
 .status-cell {
   text-align: center;
 }

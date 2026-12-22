@@ -46,3 +46,12 @@ Specification: [module contract](../docs/modules/api.md).
 - Verification: Full API preview and copy workflow passed; the Electron smoke exercised real HTTP and IPC, including destination rescanning.
 - Blockers: Cloud-provider testing, granular byte progress and baseline-driven conflict routes remain open.
 - Next: Add advanced synchronization policies without compromising plan review.
+
+## 2026-12-22T15:02:46+03:00 - Saved version listing and restore endpoint
+
+- Actions: Exposed authenticated project-scoped version listing and no-clobber restore-copy routes under the scan/sync coordinator.
+- Changes: `backend/src/sync_app/api/__init__.py`, `backend/tests/test_sync.py`.
+- Decisions: Restore through a separate explicit destination path, block when scans or synchronization are active, and verify archive content before publication.
+- Verification: Backend restore endpoint and hidden Electron restore action passed, including refusal to overwrite an existing destination.
+- Blockers: Detailed version progress and retention endpoints remain pending.
+- Next: Introduce a baseline comparison and explicit two-way conflict resolution API.

@@ -10,6 +10,8 @@ Generates reviewable, ordered actions and preconditions for selected changes and
 
 The initial update and manual plans contain only verified copy and directory creation operations, scoped to two registered local roots and immutable snapshot IDs. Existing destination-only entries are preserved.
 
+Versioned update adds recoverable prior contents for replacements. Mirror requires complete snapshots and adds reviewed file and empty-directory removals after the copy operations. Type changes and case-only spelling conflicts are rejected.
+
 ## First implementation milestone
 
 Implement update/manual plan generation and reject invalid or unsafe destinations.

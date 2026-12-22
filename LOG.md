@@ -64,3 +64,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: Full test runner passed: 27 backend tests, documentation validator, TypeScript/Vite build and real hidden desktop workflow. Verified cancellation, stale-file rejection, interrupted retry, same-drive copies, no-clobber publication, and fresh snapshot comparison.
 - Blockers: Mirror deletions, two-way conflict resolution, versioned backup recovery and multi-target plans are pending. Cloud-client providers and real network/removable drives require additional checking.
 - Next: Start Stage 4 with recoverable version preservation and reviewed mirror deletion, followed by baseline-based two-way synchronization.
+
+## 2026-12-22T15:02:46+03:00 - Protected mirror and versioned backup
+
+- Actions: Implemented mirror synchronization with reviewed deletions, versioned updates, locally archived prior file bytes, verified restore copies, and desktop controls. Added schema v4 migration and regression tests.
+- Changes: `backend/src/sync_app/`, `backend/tests/test_sync.py`, `desktop/src/`, `desktop/tests/smoke.cjs`, `README.md`, `docs/`, `backlog/README.md`, `logs/`.
+- Decisions: Require complete snapshots for mirror, reject unresolved type and case-spelling conflicts, preserve prior destination file versions before protected mutations, and block removals following failed mirror actions. Archive data remains local and restore only creates a new file.
+- Verification: Full test runner passed with 36 backend tests, documentation validator, production build and actual Electron smoke exercising selective copy, update, versioned backup, mirror and version restoration. Existing v3 history survives migration.
+- Blockers: Two-way baseline conflict resolution, configurable or shared archive storage and retention, real cloud/removable/network provider testing, and Windows packaging remain pending.
+- Next: Implement baseline-based two-way synchronization and explicit conflict choices.

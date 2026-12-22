@@ -10,6 +10,8 @@ Executes approved operations, rechecks preconditions, stages and verifies copies
 
 Initial transfers use verified sibling temporary files and revalidate the destination before atomic publication. Failed, cancelled and interrupted operations can be retried while keeping successful operations in history.
 
+Mirror and versioned mode preserve verified previous file contents before destructive operations. Deletions require confirmed source absence and matching live destination contents, and directory removal is non-recursive. Restore publishes a verified copy to a new path.
+
 ## First implementation milestone
 
 Copy between two temporary roots and prove that an interrupted copy preserves the original destination.

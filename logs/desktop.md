@@ -46,3 +46,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Production build and real hidden Electron smoke passed, creating a manual plan, executing update, preserving a destination-only file and verifying a new destination snapshot.
 - Blockers: Mirror and two-way controls, recoverable backup UI and detailed per-attempt history are pending.
 - Next: Add advanced synchronization modes after their backend contracts and safety tests are ready.
+
+## 2026-12-22T15:02:46+03:00 - Mirror preview and version recovery UI
+
+- Actions: Added versioned backup and mirror preview/execute options, explicit remove rows and count, protected copy notices, saved version listing and native Restore as dialog.
+- Changes: `desktop/src/main/index.ts`, `desktop/src/preload/index.ts`, `desktop/src/renderer/SyncPlanPanel.tsx`, `desktop/src/renderer/styles.css`, `desktop/tests/smoke.cjs`.
+- Decisions: Retain the existing update/manual workflow. Make mirror operation review and recovery visibly distinct and restore saved bytes to a new filename.
+- Verification: TypeScript/Vite build and actual Electron smoke passed, performing versioned update, mirror removal, and verified restore through the IPC path with an isolated Save dialog destination.
+- Blockers: Two-way conflict UI, archive retention management and live storage-provider checks remain pending.
+- Next: Build baseline status and per-conflict selection UI after backend support.

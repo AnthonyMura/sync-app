@@ -8,7 +8,7 @@ Dependencies: models, snapshots, storage.
 
 Persists plans, sessions, per-operation results and successful baselines. Supports resume/retry accounting and versioned backup metadata.
 
-The initial repository stores plans, current operation status and append-only attempt records. Recovery transitions abandoned running operations after the service acquires exclusive ownership of the local database. Baselines and versioned backup metadata will be added with the corresponding synchronization modes.
+The repository stores plans, current operation status and append-only attempt records. Recovery transitions abandoned running operations after the service acquires exclusive ownership of the local database. The version archive stores content and metadata for protected operations, independently from snapshots. Shared baseline records are reserved for two-way synchronization.
 
 ## First implementation milestone
 

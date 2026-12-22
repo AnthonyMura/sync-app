@@ -37,3 +37,12 @@ Specification: [module contract](../docs/modules/models.md).
 - Verification: Backend plan, API, execution and desktop smoke tests passed.
 - Blockers: Deletion policies, baseline models and recoverable prior versions remain pending.
 - Next: Extend the contract for mirror deletions and shared-baseline conflict handling.
+
+## 2026-12-22T15:02:46+03:00 - Mirror and versioned backup contracts
+
+- Actions: Added versioned/mirror modes, file and directory removal operations and the saved file version model.
+- Changes: `backend/src/sync_app/models/__init__.py`, `desktop/src/shared/contracts.ts`.
+- Decisions: Separate destructive actions from copy operations and identify archived contents by the durable operation ID.
+- Verification: All 36 backend tests and the desktop smoke passed.
+- Blockers: Shared baseline and conflict resolution models remain pending.
+- Next: Define baseline identity and two-way conflict outcomes.

@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from sync_app.models import LocationRole, SyncMode
 from sync_app.api.scan_jobs import ScanJobs
 from sync_app.diff import compare_snapshots
-from sync_app.executor import SyncExecutor
+from sync_app.executor import SyncExecutor, restore_version_copy
 from sync_app.history import SyncHistory
 from sync_app.planner import create_plan, validate_locations
 from sync_app.snapshots.exchange import SnapshotExchange
@@ -230,5 +230,23 @@ def create_app(database_path: Path, token: str, *, recover_interrupted: bool = F
                 return plan
         except KeyError as error:
             raise HTTPException(status_code=404, detail="Synchronization plan not found") from error
+
+    @app.get("/projects/{project_id}/versions")
+    def list_versions(project_id: str):
+        return executor.versions.list(project_id)
+
+    @app.post("/projects/{project_id}/versions/{version_id}/restore")
+    def restore_version(project_id: str, version_id: str, payload: ManifestPath):
+        try:
+            with coordinator:
+                if history.active() or jobs.has_active():
+                    raise ValueError("Wait for active synchronization or scans before restoring a copy")
+                version = executor.versions.get(project_id, version_id)
+                if version is None:
+                    raise HTTPException(status_code=404, detail="Saved version not found")
+                restore_version_copy(executor.versions, version, Path(payload.path))
+        except (ValueError, OSError) as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+        return {"restored": True}
 
     return app
