@@ -11,10 +11,10 @@ Tasks are ordered to deliver a safe vertical slice before broader sync modes. Re
 ## Stage 2 - Read-only snapshot and compare
 
 - [x] Implement scanner and bounded BLAKE3 hashing with completeness reporting.
-- [ ] Persist and query immutable snapshots in SQLite.
-- [ ] Implement snapshot comparison and basic move suggestions.
-- [ ] Implement versioned snapshot manifest export/import.
-- [ ] Render projects, locations, scan progress and comparison table.
+- [x] Persist and query immutable snapshots in SQLite.
+- [x] Implement snapshot comparison and basic move suggestions.
+- [x] Implement versioned snapshot manifest export/import.
+- [x] Render projects, locations, scan progress and comparison table.
 
 ## Stage 3 - Safe local synchronization
 

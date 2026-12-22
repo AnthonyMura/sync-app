@@ -46,3 +46,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: `python tools/test_app.py` passed (11 backend tests, documentation checker, production build and actual Electron UI smoke).
 - Blockers: No Git remote or personal author identity is configured. Snapshot persistence and comparison remain open.
 - Next: Commit the initial project baseline, then proceed with immutable snapshots and comparison.
+
+## 2026-12-22T14:06:50+03:00 - Stage 2 snapshots and comparison
+
+- Actions: Implemented persistent immutable snapshots, migration v2, background capture, directional comparison, manifest exchange between devices and the desktop scan/history/comparison workflow.
+- Changes: `backend/src/sync_app/`, `backend/tests/test_snapshots.py`, `desktop/src/`, `desktop/tests/smoke.cjs`, `README.md`, `docs/architecture.md`, `backlog/README.md`, `logs/`.
+- Decisions: Use manual JSON exchange for cross-PC comparison. Preserve v1 catalog records through migration. Show missing entries as unknown when opposing snapshots are incomplete and suggest moves only on unique hashes.
+- Verification: Seventeen backend tests passed, including migration, immutable history, comparison, invalid import and cancellation. The Electron desktop smoke passed with actual folder scans and comparison. Production build and documentation checks passed.
+- Blockers: File copy operations and conflict resolution are not implemented. Cloud-specific reparse point handling and large data performance need further validation.
+- Next: Begin Stage 3 with update/manual synchronization plans, reviewed operations and verified staged file transfer.

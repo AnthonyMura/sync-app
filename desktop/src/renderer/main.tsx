@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowRightLeft, Cloud, Folder, FolderOpen, HardDrive, Plus, RefreshCw, X } from "lucide-react";
+import { ArrowRightLeft, Folder, FolderOpen, Plus, RefreshCw, Upload, X } from "lucide-react";
 import type { Health, Location, LocationInput, Project, Role, SyncBridge } from "../shared/contracts";
+import SnapshotWorkspace from "./SnapshotWorkspace";
 import "./styles.css";
 
 declare global {
@@ -25,14 +26,17 @@ function App() {
   const [role, setRole] = useState<Role>("working");
   const [busy, setBusy] = useState(false);
 
-  async function connect() {
+  async function connect(preferredId?: string) {
     setError("");
     try {
       const current = await window.sync.health();
       const available = await window.sync.projects();
       setHealth(current);
       setProjects(available);
-      setSelected((previous) => available.some((p) => p.id === previous) ? previous : available[0]?.id);
+      setSelected((previous) => {
+        const desired = preferredId ?? previous;
+        return available.some((p) => p.id === desired) ? desired : available[0]?.id;
+      });
       setRefreshVersion((previous) => previous + 1);
     } catch (cause) {
       setHealth(undefined);
@@ -94,6 +98,16 @@ function App() {
     }
   }
 
+  async function importSnapshot() {
+    setError("");
+    try {
+      const imported = await window.sync.importSnapshot();
+      if (imported) await connect(imported.project_id);
+    } catch (cause) {
+      setError(String(cause));
+    }
+  }
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -128,9 +142,14 @@ function App() {
       <main>
         <header className="topbar">
           <span>Workspace <span className="crumb">/</span> {project?.name ?? "Projects"}</span>
-          <button className="subtle" onClick={() => void connect()}>
-            <RefreshCw size={15} /> Refresh
-          </button>
+          <div className="topbar-actions">
+            <button className="subtle" onClick={() => void importSnapshot()} disabled={!health}>
+              <Upload size={15} /> Import snapshot
+            </button>
+            <button className="subtle" onClick={() => void connect()}>
+              <RefreshCw size={15} /> Refresh
+            </button>
+          </div>
         </header>
         <section className="content">
           <div className="heading">
@@ -151,38 +170,8 @@ function App() {
                 <article><span>Available now</span><strong>{onlineCount}</strong></article>
                 <article><span>Unavailable</span><strong>{locations.length - onlineCount}</strong></article>
               </div>
-              <div className="section-title">
-                <h2>Locations</h2>
-                <span>{locations.length} folders</span>
-              </div>
-              {locations.length ? (
-                <div className="location-list">
-                  {locations.map((item) => (
-                    <article className="location" key={item.id}>
-                      <div className="location-icon">
-                        {item.role === "team" ? <Cloud size={22} /> : <HardDrive size={22} />}
-                      </div>
-                      <div className="location-main">
-                        <h3>{item.name}</h3>
-                        <span title={item.root}>{item.root}</span>
-                      </div>
-                      <span className="role">{roles[item.role]}</span>
-                      <span className={"availability " + item.availability}>
-                        <span />{item.availability}
-                      </span>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <div className="empty">
-                  <FolderOpen size={42} />
-                  <h3>No locations registered</h3>
-                  <p>Add a working folder, local backup or cloud-client directory.</p>
-                  <button className="primary" onClick={() => open("location")} disabled={!health}>
-                    <Plus size={17} /> Add location
-                  </button>
-                </div>
-              )}
+              <SnapshotWorkspace key={project.id} projectId={project.id} locations={locations}
+                refreshVersion={refreshVersion} connected={!!health} addLocation={() => open("location")} />
             </>
           ) : (
             <div className="empty welcome">

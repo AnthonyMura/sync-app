@@ -19,3 +19,12 @@ Specification: [module contract](../docs/modules/snapshots.md).
 - Verification: Schema v1 catalog persistence passed restart and API tests.
 - Blockers: Snapshot tables, repository and manifest exchange are pending.
 - Next: Add schema v2 for immutable snapshots and entries, then transaction and import/export tests.
+
+## 2026-12-22T14:06:50+03:00 - Immutable snapshot persistence and manifest exchange
+
+- Actions: Implemented transactional capture, listing, retrieval and versioned JSON export/import. Remote snapshot import creates project, device and location identities as needed.
+- Changes: `backend/src/sync_app/snapshots/repository.py`, `backend/src/sync_app/snapshots/exchange.py`, `backend/tests/test_snapshots.py`.
+- Decisions: Keep metadata in local SQLite; portable manifests have stable IDs, UTC times, relative paths and BLAKE3 hashes. Reject conflicting duplicate IDs and invalid metadata, and publish exports through a temporary sibling file.
+- Verification: Migration, immutable history, import round trip, deduplication and invalid manifest tests passed.
+- Blockers: Automatic manifest exchange, snapshot content backups and large manifest benchmarking are pending.
+- Next: Use snapshot IDs as immutable inputs to synchronization plans.

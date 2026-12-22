@@ -28,3 +28,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Full test runner passed, including TypeScript/Vite build and Electron end-to-end forms.
 - Blockers: Snapshot capture, comparison and sync UI remain pending.
 - Next: Add end-to-end snapshot capture and compare tests alongside those features.
+
+## 2026-12-22T14:06:50+03:00 - Snapshot history and side-by-side comparison
+
+- Actions: Added Scan controls, progress and cancellation, immutable history, compare selectors, search/filter, paginated difference table, and native JSON import/export dialogs.
+- Changes: `desktop/src/main/index.ts`, `desktop/src/preload/index.ts`, `desktop/src/shared/contracts.ts`, `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/tests/smoke.cjs`.
+- Decisions: Keep the existing project workspace layout. Show remote locations as unavailable for capture, incomplete snapshots and unknown differences explicitly, and separate comparison from later filesystem operations.
+- Verification: TypeScript/Vite build and real Electron smoke passed, creating working and backup locations, scanning and comparing changed/new files.
+- Blockers: Native dialogs were implemented; actual manifest contents and cross-device import are covered by backend tests. Very large result sets and provider-specific folders have not been benchmarked.
+- Next: Add synchronization plan preview, explicit file selection and transfer progress after the core planner is implemented.

@@ -2,9 +2,9 @@ from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
-SCHEMA = (
+SCHEMA_V1 = (
     "CREATE TABLE devices (id TEXT PRIMARY KEY, name TEXT NOT NULL)",
     "CREATE TABLE installation (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), "
     "device_id TEXT NOT NULL REFERENCES devices(id))",
@@ -15,6 +15,20 @@ SCHEMA = (
     "CREATE INDEX locations_project_device ON locations(project_id, device_id)",
 )
 
+SCHEMA_V2 = (
+    "CREATE TABLE snapshots (id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id), "
+    "created_at TEXT NOT NULL, complete INTEGER NOT NULL CHECK (complete IN (0, 1)))",
+    "CREATE INDEX snapshots_location_time ON snapshots(location_id, created_at DESC)",
+    "CREATE TABLE snapshot_entries (snapshot_id TEXT NOT NULL REFERENCES snapshots(id), "
+    "path TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL, size INTEGER, modified_ns INTEGER, "
+    "content_hash TEXT, error TEXT, PRIMARY KEY (snapshot_id, path))",
+    "CREATE TABLE snapshot_issues (snapshot_id TEXT NOT NULL REFERENCES snapshots(id), "
+    "position INTEGER NOT NULL, path TEXT NOT NULL, message TEXT NOT NULL, "
+    "PRIMARY KEY (snapshot_id, position))",
+)
+
+MIGRATIONS = {1: SCHEMA_V1, 2: SCHEMA_V2}
+
 
 class Database:
     def __init__(self, path: Path):
@@ -22,12 +36,12 @@ class Database:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self.transaction(write=True) as connection:
             version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version == 0:
-                for statement in SCHEMA:
-                    connection.execute(statement)
-                connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
-            elif version != SCHEMA_VERSION:
+            if version > SCHEMA_VERSION:
                 raise RuntimeError(f"Unsupported database schema version: {version}")
+            for target in range(version + 1, SCHEMA_VERSION + 1):
+                for statement in MIGRATIONS[target]:
+                    connection.execute(statement)
+                connection.execute(f"PRAGMA user_version = {target}")
 
     @contextmanager
     def transaction(self, *, write=False):

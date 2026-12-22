@@ -15,6 +15,7 @@ class Availability(StrEnum):
     AVAILABLE = "available"
     MISSING = "missing"
     INACCESSIBLE = "inaccessible"
+    REMOTE = "remote"
 
 
 class EntryKind(StrEnum):
@@ -97,3 +98,39 @@ class ScanResult:
     entries: tuple[FileObservation, ...]
     issues: tuple[ScanIssue, ...]
     complete: bool
+
+
+@dataclass(frozen=True, slots=True)
+class SnapshotSummary:
+    id: str
+    project_id: str
+    location_id: str
+    device_id: str
+    created_at: str
+    complete: bool
+    entry_count: int
+    issue_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class Snapshot:
+    summary: SnapshotSummary
+    entries: tuple[FileObservation, ...]
+    issues: tuple[ScanIssue, ...]
+
+
+class DifferenceStatus(StrEnum):
+    LEFT_ONLY = "left_only"
+    RIGHT_ONLY = "right_only"
+    MODIFIED = "modified"
+    UNCHANGED = "unchanged"
+    MOVED = "moved"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class Difference:
+    status: DifferenceStatus
+    left: FileObservation | None
+    right: FileObservation | None
+    reason: str | None = None

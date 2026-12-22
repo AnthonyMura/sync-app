@@ -8,6 +8,14 @@ const bridge: SyncBridge = {
   locations: (id) => ipcRenderer.invoke("sync:locations", id),
   registerLocation: (id, input) => ipcRenderer.invoke("sync:register-location", id, input),
   pickFolder: () => ipcRenderer.invoke("sync:pick-folder"),
+  snapshots: (id) => ipcRenderer.invoke("sync:snapshots", id),
+  startScan: (projectId, locationId) => ipcRenderer.invoke("sync:start-scan", projectId, locationId),
+  scanJob: (id) => ipcRenderer.invoke("sync:scan-job", id),
+  activeScanJobs: (id) => ipcRenderer.invoke("sync:active-scans", id),
+  cancelScan: (id) => ipcRenderer.invoke("sync:cancel-scan", id),
+  compare: (projectId, leftId, rightId) => ipcRenderer.invoke("sync:compare", projectId, leftId, rightId),
+  exportSnapshot: (projectId, snapshotId) => ipcRenderer.invoke("sync:export-snapshot", projectId, snapshotId),
+  importSnapshot: () => ipcRenderer.invoke("sync:import-snapshot"),
 };
 
 contextBridge.exposeInMainWorld("sync", bridge);

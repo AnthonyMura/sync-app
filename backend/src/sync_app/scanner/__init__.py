@@ -14,12 +14,18 @@ from sync_app.models import (
 from sync_app.storage import resolve_entry, unsupported_entry
 
 
+def _error_message(error: OSError | ValueError) -> str:
+    if isinstance(error, OSError):
+        return error.strerror or str(error)
+    return "Unsafe or unsupported filesystem path"
+
+
 def _observe_file(root: Path, relative: str, info: os.stat_result) -> FileObservation:
     try:
         content_hash = hash_file(resolve_entry(root, relative), info)
     except (OSError, ValueError) as error:
         return FileObservation(relative, EntryKind.FILE, ObservationState.UNREADABLE,
-                               info.st_size, info.st_mtime_ns, error=str(error))
+                               info.st_size, info.st_mtime_ns, error=_error_message(error))
     return FileObservation(relative, EntryKind.FILE, size=info.st_size,
                            modified_ns=info.st_mtime_ns, content_hash=content_hash)
 
@@ -52,7 +58,7 @@ def scan_directory(
             raise ValueError("Root is a link, reparse point or offline placeholder")
         root = root.resolve(strict=True)
     except (OSError, ValueError) as error:
-        return ScanResult((), (ScanIssue(".", str(error)),), False)
+        return ScanResult((), (ScanIssue(".", _error_message(error)),), False)
 
     directories = [""]
     with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -77,7 +83,7 @@ def scan_directory(
                             info = Path(child.path).lstat()
                         except OSError as error:
                             append(FileObservation(relative, EntryKind.UNKNOWN,
-                                                   ObservationState.UNREADABLE, error=str(error)))
+                                                   ObservationState.UNREADABLE, error=_error_message(error)))
                             continue
                         if unsupported_entry(info):
                             append(FileObservation(relative, EntryKind.UNKNOWN,
@@ -96,7 +102,7 @@ def scan_directory(
                                                    ObservationState.UNSUPPORTED,
                                                    error="Unsupported filesystem entry type"))
             except (OSError, ValueError) as error:
-                issues.append(ScanIssue(parent or ".", str(error)))
+                issues.append(ScanIssue(parent or ".", _error_message(error)))
 
         while pending:
             append(pending.popleft().result())

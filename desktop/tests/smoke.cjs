@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { mkdirSync } = require("node:fs");
+const { mkdirSync, writeFileSync } = require("node:fs");
 const { join, resolve } = require("node:path");
 const { app } = require("electron");
 
@@ -9,6 +9,9 @@ const work = join(temporary, "work");
 const backup = join(temporary, "backup");
 mkdirSync(work);
 mkdirSync(backup);
+writeFileSync(join(work, "report.txt"), "new version");
+writeFileSync(join(backup, "report.txt"), "old version");
+writeFileSync(join(work, "new.txt"), "new file");
 app.setPath("userData", temporary);
 app.setAppPath(resolve(__dirname, ".."));
 let exitCode = 1;
@@ -76,11 +79,22 @@ app.once("browser-window-created", (_event, window) => {
           await addLocation("Local backup", ${JSON.stringify(backup)}, "backup");
           await addLocation("Duplicate", ${JSON.stringify(work)}, "other", "overlaps");
           const locations = await window.sync.locations(project.id);
+          await until(() => document.querySelector('button[aria-label="Scan Working"]:not(:disabled)'), "working scan button");
+          document.querySelector('button[aria-label="Scan Working"]').click();
+          await until(() => document.querySelectorAll(".snapshot-row").length === 1, "working snapshot");
+          document.querySelector('button[aria-label="Scan Local backup"]').click();
+          await until(() => document.querySelectorAll(".snapshot-row").length === 2, "backup snapshot");
+          await until(() => button("Compare"), "enabled compare button");
+          button("Compare").click();
+          await until(() => document.querySelector(".comparison-table")?.textContent.includes("report.txt"), "comparison table");
+          const differences = document.querySelector(".comparison-table").textContent;
           return {
             health: health.status,
             count: locations.length,
             roles: locations.map(location => location.role).sort(),
             visible: document.body.textContent.includes("Desktop smoke project"),
+            snapshots: (await window.sync.snapshots(project.id)).length,
+            differences,
           };
         })()
       `);
@@ -88,7 +102,11 @@ app.once("browser-window-created", (_event, window) => {
       assert.equal(state.count, 2);
       assert.deepEqual(state.roles, ["backup", "working"]);
       assert.equal(state.visible, true);
-      console.log("Desktop smoke passed: project form, two location forms and duplicate rejection.");
+      assert.equal(state.snapshots, 2);
+      assert.match(state.differences, /Modified/);
+      assert.match(state.differences, /new\.txt/);
+      assert.match(state.differences, /Left only|Right only/);
+      console.log("Desktop smoke passed: project, location forms, duplicate rejection, scans and comparison.");
       exitCode = 0;
     } catch (error) {
       console.error(error);

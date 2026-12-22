@@ -28,3 +28,12 @@ Specification: [module contract](../docs/modules/api.md).
 - Verification: Full suite passed with 11 backend tests.
 - Blockers: Starlette TestClient emits its existing httpx deprecation warning.
 - Next: Add snapshot API tests when capture endpoints are introduced.
+
+## 2026-12-22T14:06:50+03:00 - Snapshot capture, comparison and exchange routes
+
+- Actions: Exposed authenticated capture-job start/status/cancel, listing, comparison and manifest import/export endpoints.
+- Changes: `backend/src/sync_app/api/__init__.py`, `backend/src/sync_app/api/scan_jobs.py`, `backend/tests/test_snapshots.py`.
+- Decisions: Run captures in background workers with progress polling, allow at most two active jobs, and commit complete or explicitly incomplete snapshots after scanning.
+- Verification: API tests captured two locations, compared them, exported a manifest and reimported it. Cancel-before-start test passed.
+- Blockers: Capture jobs are process-local, and a crash interrupts active scans. WebSocket progress and large compare paging are pending.
+- Next: Add plan creation and execution endpoints with durable operation history.

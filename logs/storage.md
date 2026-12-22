@@ -19,3 +19,12 @@ Specification: [module contract](../docs/modules/storage.md).
 - Verification: Backend tests passed for duplicate, nested and relative roots, same-drive copies, persisted device ID and unavailable roots. Real loopback workflow passed.
 - Blockers: Provider-specific reparse point support and validation on remote drives remain pending.
 - Next: Add snapshot schema migration and verify Windows cloud-client behavior.
+
+## 2026-12-22T14:06:50+03:00 - SQLite v2 migration and remote locations
+
+- Actions: Added transactional sequential migrations for snapshot metadata, entries and issues. Added location lookup and remote availability for imported catalog entries.
+- Changes: `backend/src/sync_app/storage/database.py`, `backend/src/sync_app/storage/catalog.py`.
+- Decisions: Preserve existing v1 records and installation identity. Imported locations have no local root and cannot be scanned on this device.
+- Verification: Migration fixture preserved existing device, project and location; snapshot reopen and import tests passed.
+- Blockers: Storage-provider-specific path behavior still needs live testing.
+- Next: Add plan and execution history migrations when implementing safe synchronization.

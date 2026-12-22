@@ -46,6 +46,15 @@ class Catalog:
             ).fetchall()
         return [self._location(row) for row in rows]
 
+    def get_location(self, project_id: str, location_id: str) -> Location:
+        with self.database.transaction() as connection:
+            row = connection.execute(
+                "SELECT * FROM locations WHERE project_id = ? AND id = ?", (project_id, location_id)
+            ).fetchone()
+        if row is None:
+            raise KeyError("Location not found")
+        return self._location(row)
+
     def register_location(self, project_id: str, name: str, path: str, role: LocationRole) -> Location:
         root = normalize_root(path)
         availability = root_availability(root)
@@ -75,7 +84,8 @@ class Catalog:
         values["role"] = LocationRole(values["role"])
         values["availability"] = (
             root_availability(Path(values["root"]))
-            if values["device_id"] == self.device.id else Availability.INACCESSIBLE
+            if values["device_id"] == self.device.id and values["root"]
+            else Availability.REMOTE
         )
         return Location(**values)
 

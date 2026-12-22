@@ -28,3 +28,12 @@ Specification: [module contract](../docs/modules/scanner.md).
 - Verification: Regression and full 11-test backend suite passed.
 - Blockers: Cloud-provider coverage remains pending.
 - Next: Integrate immutable snapshot storage.
+
+## 2026-12-22T14:06:50+03:00 - Portable diagnostics and captured scans
+
+- Actions: Integrated the scanner with background snapshot jobs and removed absolute path strings from filesystem exception diagnostics where the OS supplies a separate error message.
+- Changes: `backend/src/sync_app/scanner/__init__.py`, `backend/src/sync_app/api/scan_jobs.py`.
+- Decisions: Preserve relative paths in portable snapshot diagnostics. Cancellation prevents snapshot persistence, and unknown or unreadable observations make a scan incomplete.
+- Verification: Cancellation test confirms no snapshot is saved. Desktop smoke captured both real temporary folders and compared them.
+- Blockers: Cloud reparse point support is conservative. Cancellation during a single large file hash and scan cache remain pending.
+- Next: Verify capture behavior on actual cloud-client folders and profile repeated scans.
