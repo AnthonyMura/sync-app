@@ -18,10 +18,10 @@ Tasks are ordered to deliver a safe vertical slice before broader sync modes. Re
 
 ## Stage 3 - Safe local synchronization
 
-- [ ] Implement update and manual synchronization plans with explicit preconditions.
-- [ ] Implement verified staged file copies, cancellation and durable operation history.
-- [ ] Add plan preview and execution results in the UI.
-- [ ] Validate an end-to-end workflow using working and backup folders on the same drive, including failures and retries.
+- [x] Implement update and manual synchronization plans with explicit preconditions.
+- [x] Implement verified staged file copies, cancellation and durable operation history.
+- [x] Add plan preview and execution results in the UI.
+- [x] Validate an end-to-end workflow using working and backup folders on the same drive, including failures and retries.
 
 ## Stage 4 - Advanced synchronization
 

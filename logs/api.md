@@ -37,3 +37,12 @@ Specification: [module contract](../docs/modules/api.md).
 - Verification: API tests captured two locations, compared them, exported a manifest and reimported it. Cancel-before-start test passed.
 - Blockers: Capture jobs are process-local, and a crash interrupts active scans. WebSocket progress and large compare paging are pending.
 - Next: Add plan creation and execution endpoints with durable operation history.
+
+## 2026-12-22T14:52:04+03:00 - Synchronization plan and execution endpoints
+
+- Actions: Exposed authenticated preview, plan list/details, execute/retry and cancel routes. Coordinated background transfers with scan jobs and recovered interrupted state at service startup.
+- Changes: `backend/src/sync_app/api/__init__.py`, `backend/src/sync_app/api/__main__.py`, `backend/src/sync_app/api/scan_jobs.py`, `backend/tests/test_sync.py`.
+- Decisions: Persist the plan before allowing execution by ID. Serialize active execution and scan scheduling. The service lock prevents two processes from recovering or writing the same local metadata simultaneously.
+- Verification: Full API preview and copy workflow passed; the Electron smoke exercised real HTTP and IPC, including destination rescanning.
+- Blockers: Cloud-provider testing, granular byte progress and baseline-driven conflict routes remain open.
+- Next: Add advanced synchronization policies without compromising plan review.

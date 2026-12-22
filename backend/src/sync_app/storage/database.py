@@ -2,7 +2,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA_V1 = (
     "CREATE TABLE devices (id TEXT PRIMARY KEY, name TEXT NOT NULL)",
@@ -27,7 +27,21 @@ SCHEMA_V2 = (
     "PRIMARY KEY (snapshot_id, position))",
 )
 
-MIGRATIONS = {1: SCHEMA_V1, 2: SCHEMA_V2}
+SCHEMA_V3 = (
+    "CREATE TABLE sync_plans (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), "
+    "source_snapshot_id TEXT NOT NULL REFERENCES snapshots(id), destination_snapshot_id TEXT NOT NULL REFERENCES snapshots(id), "
+    "source_location_id TEXT NOT NULL REFERENCES locations(id), destination_location_id TEXT NOT NULL REFERENCES locations(id), "
+    "created_at TEXT NOT NULL, mode TEXT NOT NULL, status TEXT NOT NULL)",
+    "CREATE INDEX sync_plans_project ON sync_plans(project_id, created_at DESC)",
+    "CREATE TABLE sync_operations (id TEXT PRIMARY KEY, plan_id TEXT NOT NULL REFERENCES sync_plans(id), "
+    "position INTEGER NOT NULL, action TEXT NOT NULL, source_path TEXT NOT NULL, destination_path TEXT NOT NULL, "
+    "source_size INTEGER, source_hash TEXT, destination_hash TEXT, status TEXT NOT NULL, message TEXT, "
+    "UNIQUE(plan_id, position))",
+    "CREATE TABLE sync_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, operation_id TEXT NOT NULL REFERENCES sync_operations(id), "
+    "status TEXT NOT NULL, message TEXT, recorded_at TEXT NOT NULL)",
+)
+
+MIGRATIONS = {1: SCHEMA_V1, 2: SCHEMA_V2, 3: SCHEMA_V3}
 
 
 class Database:

@@ -8,6 +8,8 @@ Dependencies: models, diff, storage.
 
 Generates reviewable, ordered actions and preconditions for selected changes and targets. Handles collisions, manual selection and mode policies.
 
+The initial update and manual plans contain only verified copy and directory creation operations, scoped to two registered local roots and immutable snapshot IDs. Existing destination-only entries are preserved.
+
 ## First implementation milestone
 
 Implement update/manual plan generation and reject invalid or unsafe destinations.

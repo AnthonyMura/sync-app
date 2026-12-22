@@ -16,6 +16,11 @@ const bridge: SyncBridge = {
   compare: (projectId, leftId, rightId) => ipcRenderer.invoke("sync:compare", projectId, leftId, rightId),
   exportSnapshot: (projectId, snapshotId) => ipcRenderer.invoke("sync:export-snapshot", projectId, snapshotId),
   importSnapshot: () => ipcRenderer.invoke("sync:import-snapshot"),
+  previewPlan: (projectId, input) => ipcRenderer.invoke("sync:preview-plan", projectId, input),
+  plans: (projectId) => ipcRenderer.invoke("sync:plans", projectId),
+  plan: (projectId, planId) => ipcRenderer.invoke("sync:plan", projectId, planId),
+  executePlan: (projectId, planId) => ipcRenderer.invoke("sync:execute-plan", projectId, planId),
+  cancelPlan: (projectId, planId) => ipcRenderer.invoke("sync:cancel-plan", projectId, planId),
 };
 
 contextBridge.exposeInMainWorld("sync", bridge);

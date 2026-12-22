@@ -45,7 +45,17 @@ Electron starts the Python API on an authenticated loopback connection and store
 
 Export a saved snapshot using its download button and save the JSON manifest to a shared folder or transfer it manually. On another PC, select **Import snapshot** in the top bar. The application imports the original project and location identities. Register the local working folder within that imported project, scan it and compare with the imported snapshot.
 
-The manifest contains relative paths, file metadata and content hashes. The application will support file transfer and synchronization in the next implementation stage.
+The manifest contains relative paths, file metadata and content hashes.
+
+### Synchronize folders
+
+1. Compare snapshots of two registered locations that are accessible on the same computer.
+2. Select the **Copy direction** in the synchronization panel.
+3. Use **Preview update** to include all eligible new and modified entries, or check individual entries in the comparison table and use **Preview selected**.
+4. Review the proposed folder creations, copies and destination replacements. Click **Execute copy plan** to approve them.
+5. Review the persisted results and use **Scan destination** to save its updated state. Select the new snapshot for another comparison.
+
+Synchronization preserves destination-only files. A suggested move is a copy to the source name and preserves the previous destination name. If a reviewed source or destination changes before transfer, its operation fails and the result explains why. Retry unfinished operations or create a fresh plan from new snapshots. Mirror deletion, two-way conflict resolution and versioned backups remain subsequent milestones.
 
 ### Verify
 

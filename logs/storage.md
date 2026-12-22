@@ -28,3 +28,12 @@ Specification: [module contract](../docs/modules/storage.md).
 - Verification: Migration fixture preserved existing device, project and location; snapshot reopen and import tests passed.
 - Blockers: Storage-provider-specific path behavior still needs live testing.
 - Next: Add plan and execution history migrations when implementing safe synchronization.
+
+## 2026-12-22T14:52:04+03:00 - Schema v3 and exclusive backend ownership
+
+- Actions: Added plan, operation and attempt tables through a sequential migration, and acquired an OS-held metadata lock during backend process startup.
+- Changes: `backend/src/sync_app/storage/database.py`, `backend/src/sync_app/storage/service_lock.py`, `backend/src/sync_app/storage/catalog.py`.
+- Decisions: Keep one backend responsible for recovering interrupted executions; reject overlapping or changed roots before writes. Imported rootless locations do not block registering a new local folder.
+- Verification: Migration tests preserve v1 catalog and v2 snapshots. Exclusive lock test rejects a second owner and releases after close.
+- Blockers: Provider-specific filesystem capabilities and real removable or network drive testing are pending.
+- Next: Add future advanced sync policies and version storage to the migration sequence.

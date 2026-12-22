@@ -37,3 +37,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: TypeScript/Vite build and real Electron smoke passed, creating working and backup locations, scanning and comparing changed/new files.
 - Blockers: Native dialogs were implemented; actual manifest contents and cross-device import are covered by backend tests. Very large result sets and provider-specific folders have not been benchmarked.
 - Next: Add synchronization plan preview, explicit file selection and transfer progress after the core planner is implemented.
+
+## 2026-12-22T14:52:04+03:00 - Selectable synchronization and reviewed transfer results
+
+- Actions: Added copy direction, per-difference checkboxes, preview update and selected-copy workflows, plan review, execution, cancellation, retry, history and destination rescanning.
+- Changes: `desktop/src/renderer/SyncPlanPanel.tsx`, `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/src/shared/contracts.ts`, `desktop/src/main/index.ts`, `desktop/src/preload/index.ts`, `desktop/tests/smoke.cjs`.
+- Decisions: Show source and destination explicitly, display replacement count before approval, and clear stale previews when comparison inputs change. Keep the existing comparison and project layout.
+- Verification: Production build and real hidden Electron smoke passed, creating a manual plan, executing update, preserving a destination-only file and verifying a new destination snapshot.
+- Blockers: Mirror and two-way controls, recoverable backup UI and detailed per-attempt history are pending.
+- Next: Add advanced synchronization modes after their backend contracts and safety tests are ready.

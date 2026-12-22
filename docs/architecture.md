@@ -69,11 +69,21 @@ To compare remote or offline locations, export versioned, immutable snapshot man
 
 Schema v2 adds snapshots, entries and scan issues while preserving all v1 project and location data. The capture job scans outside a write transaction and commits an entire snapshot in one transaction. Imported locations without a local root are displayed as remote. Manifest version 1 uses JSON, UTC timestamps, stable IDs and BLAKE3 hashes. An imported snapshot is immutable and duplicate imports are idempotent.
 
+Schema v3 adds durable synchronization plans, ordered operations and attempt records. The local service acquires an OS-held lock for its metadata database before recovering abandoned running operations after a process restart. Only one synchronization can run at a time, and the API coordinates capture jobs with execution.
+
 ## Comparison semantics
 
 Relative paths are scoped to a registered location root. Preserve display casing and record normalization rules appropriate to each filesystem. Content hashes determine equality where available; timestamps and sizes are cache hints. Treat missing, unreadable, unsupported, offline and incomplete observations separately. A one-way copy may use two snapshots. A two-way conflict requires a valid common baseline. Identify potential moves by equal content and unambiguous matches; ambiguous matches remain suggestions.
 
 Initial comparisons use a case-folded index, report ambiguous casing and uncertain absences as unknown, and suggest moves only for unique matching file hashes across complete snapshots. The desktop retrieves the comparison and paginates filtered rows. Capture jobs expose progress through polling, allow cancellation before snapshot persistence and bound concurrent jobs to two.
+
+## Initial update and manual execution
+
+Plans use two snapshots and registered locations on the same local device. Update plans include eligible source-only files and directories, modified files with known source and target hashes, and unique move suggestions as non-destructive copies. Manual plans use selected source-relative entries and include required parent directory creation. Existing target-only entries, type collisions, unknown changes and ambiguous casing are excluded from copyable candidates.
+
+Each file operation records the intended source hash and size, plus the expected destination hash or an absent destination. The executor checks live paths and contents, stages a sibling temporary file, verifies its BLAKE3 hash, preserves the source modification timestamp, and rechecks the target immediately before publishing. New files are published without clobbering existing destinations. Reviewed replacements use filesystem atomic replacement, with the usual small concurrency window between the final check and publication. Interrupted operations can be retried, and a destination already matching the planned source is treated as satisfied. Other filesystem clients can still change files independently after an operation succeeds.
+
+Cancellation stops between operations and while staging files. Previously completed operations remain recorded. A retry processes unfinished operations only. Staging filenames use the reserved `.sync-app-transfer-*.tmp` pattern, and scans ignore them. An abrupt process exit can leave a staging file in the destination folder. Automatic orphan cleanup and baseline selection are future work.
 
 ## Execution invariants
 
@@ -93,6 +103,6 @@ Use temporary directory fixtures for scan, diff, plan and execution tests. Cover
 
 ## Decisions awaiting implementation
 
-- Define synchronization plan, execution history and baseline schema alongside implementation.
+- Define baseline and recoverable versioned backup schema alongside advanced synchronization.
 - Benchmark initial directory scans and comparison before choosing a Polars-based implementation.
 - Confirm Windows packaging and cloud-placeholder handling on real storage providers.

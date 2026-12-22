@@ -15,7 +15,7 @@ from sync_app.scanner import scan_directory
 from sync_app.snapshots.exchange import SnapshotExchange
 from sync_app.snapshots.repository import SnapshotRepository
 from sync_app.storage.catalog import Catalog
-from sync_app.storage.database import Database, SCHEMA_V1
+from sync_app.storage.database import Database, SCHEMA_V1, SCHEMA_V2, SCHEMA_VERSION
 
 
 def test_existing_database_migrates_without_losing_projects(tmp_path):
@@ -36,7 +36,28 @@ def test_existing_database_migrates_without_losing_projects(tmp_path):
     assert catalog.list_locations("project")[0].id == "location"
     assert SnapshotRepository(database).list("project") == []
     with database.transaction() as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+
+
+def test_v2_snapshot_data_survives_synchronization_migration(tmp_path):
+    database_path = tmp_path / "existing.sqlite3"
+    with sqlite3.connect(database_path) as connection:
+        for statement in (*SCHEMA_V1, *SCHEMA_V2):
+            connection.execute(statement)
+        connection.execute("PRAGMA user_version = 2")
+        connection.execute("INSERT INTO devices VALUES ('device', 'Existing PC')")
+        connection.execute("INSERT INTO installation VALUES (1, 'device')")
+        connection.execute("INSERT INTO projects VALUES ('project', 'Existing project')")
+        connection.execute("INSERT INTO locations VALUES ('location', 'project', 'device', 'Work', ?, 'working')",
+                           (str(tmp_path / "work"),))
+        connection.execute("INSERT INTO snapshots VALUES ('snapshot', 'location', '2026-01-01T00:00:00+00:00', 1)")
+        connection.execute("INSERT INTO snapshot_entries VALUES ('snapshot', 'old.txt', 'file', 'present', 3, 0, ?, NULL)",
+                           ("a" * 64,))
+    database = Database(database_path)
+    snapshot = SnapshotRepository(database).get("snapshot")
+    assert snapshot.summary.project_id == "project"
+    assert snapshot.entries[0].path == "old.txt"
+    assert snapshot.entries[0].content_hash == "a" * 64
 
 
 def test_snapshot_capture_comparison_and_immutable_history(tmp_path):

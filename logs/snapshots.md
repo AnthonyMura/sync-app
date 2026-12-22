@@ -28,3 +28,12 @@ Specification: [module contract](../docs/modules/snapshots.md).
 - Verification: Migration, immutable history, import round trip, deduplication and invalid manifest tests passed.
 - Blockers: Automatic manifest exchange, snapshot content backups and large manifest benchmarking are pending.
 - Next: Use snapshot IDs as immutable inputs to synchronization plans.
+
+## 2026-12-22T14:52:04+03:00 - Preserve snapshots through sync upgrade
+
+- Actions: Verified that existing schema v2 observations remain intact when schema v3 adds synchronization history, and exposed destination capture after execution through the desktop workflow.
+- Changes: `backend/tests/test_snapshots.py`, `desktop/src/renderer/SyncPlanPanel.tsx`.
+- Decisions: Retain immutable snapshots as plan inputs and capture a fresh destination state explicitly after transfer.
+- Verification: The v2 migration fixture and Electron post-copy scan and compare test passed.
+- Blockers: Automatic snapshot exchange and baseline selection remain pending.
+- Next: Use successful captures to design two-way common baselines.

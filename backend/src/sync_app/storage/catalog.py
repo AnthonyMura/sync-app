@@ -67,7 +67,7 @@ class Catalog:
         with self.database.transaction(write=True) as connection:
             self._require_project(connection, project_id)
             rows = connection.execute(
-                "SELECT root FROM locations WHERE project_id = ? AND device_id = ?",
+                "SELECT root FROM locations WHERE project_id = ? AND device_id = ? AND root != ''",
                 (project_id, self.device.id),
             )
             if any(roots_overlap(root, normalize_root(row["root"])) for row in rows):

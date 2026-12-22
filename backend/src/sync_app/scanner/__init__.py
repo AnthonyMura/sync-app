@@ -73,6 +73,8 @@ def scan_directory(
                         relative = f"{parent}/{child.name}" if parent else child.name
                         if relative in excluded_paths:
                             continue
+                        if child.name.startswith(".sync-app-transfer-") and child.name.endswith(".tmp"):
+                            continue
                         try:
                             validate_relative_path(relative)
                         except ValueError as error:

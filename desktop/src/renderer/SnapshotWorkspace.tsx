@@ -3,6 +3,7 @@ import { ArrowRightLeft, Cloud, Download, FolderOpen, HardDrive, ScanLine, X } f
 import type {
   Comparison, DifferenceStatus, FileObservation, Location, ScanJob, SnapshotSummary,
 } from "../shared/contracts";
+import SyncPlanPanel, { copyablePath, type Direction } from "./SyncPlanPanel";
 
 const roles = { working: "Working folder", backup: "Backup", team: "Team folder", other: "Other" };
 const labels: Record<DifferenceStatus, string> = {
@@ -45,6 +46,9 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showHistory, setShowHistory] = useState(false);
+  const [direction, setDirection] = useState<Direction>("left_to_right");
+  const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
+  const [syncRunning, setSyncRunning] = useState(false);
 
   function locationName(id: string) {
     return locations.find(location => location.id === id)?.name ?? "Unknown location";
@@ -135,6 +139,7 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
   async function compare() {
     setComparing(true);
     setComparison(undefined);
+    setSelectedPaths([]);
     setError("");
     try {
       setComparison(await window.sync.compare(projectId, leftId, rightId));
@@ -160,6 +165,18 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
   const latest = new Map<string, SnapshotSummary>();
   snapshots.forEach(snapshot => { if (!latest.has(snapshot.location_id)) latest.set(snapshot.location_id, snapshot); });
   const activityCount = jobs.filter(isActive).length + starting.length;
+  const eligible = useMemo(() => comparison ? comparison.differences
+    .map(item => copyablePath(comparison, item, direction)).filter((path): path is string => path !== undefined) : [],
+  [comparison, direction]);
+
+  function changeDirection(value: Direction) {
+    setDirection(value);
+    setSelectedPaths([]);
+  }
+
+  function togglePath(path: string) {
+    setSelectedPaths(previous => previous.includes(path) ? previous.filter(item => item !== path) : [...previous, path]);
+  }
 
   function snapshotOptions(exclude: string) {
     return snapshots.map(item => (
@@ -196,7 +213,7 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
                   </div>
                 ) : (
                   <button className="subtle scan-button" aria-label={`Scan ${location.name}`}
-                    disabled={!connected || location.availability !== "available" || activityCount >= 2 || starting.includes(location.id)}
+                    disabled={!connected || syncRunning || location.availability !== "available" || activityCount >= 2 || starting.includes(location.id)}
                     onClick={() => void capture(location)}><ScanLine size={16}/> Scan</button>
                 )}
               </article>
@@ -234,19 +251,26 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
         <div className="section-title"><h2>Compare snapshots</h2></div>
         <div className="surface compare-controls">
           <label>Left snapshot
-            <select aria-label="Left snapshot" value={leftId} onChange={event => { setSelection(previous => ({ ...previous, leftId: event.target.value })); setComparison(undefined); }} disabled={!snapshots.length || comparing}>
+            <select aria-label="Left snapshot" value={leftId} onChange={event => { setSelection(previous => ({ ...previous, leftId: event.target.value })); setComparison(undefined); setSelectedPaths([]); }} disabled={!snapshots.length || comparing}>
               <option value="">Select a snapshot</option>{snapshotOptions(rightId)}
             </select>
           </label>
           <button className="icon-btn swap" title="Swap sides" aria-label="Swap sides" disabled={!leftId || !rightId || comparing}
-            onClick={() => { setSelection({ leftId: rightId, rightId: leftId }); setComparison(undefined); }}><ArrowRightLeft size={20}/></button>
+            onClick={() => { setSelection({ leftId: rightId, rightId: leftId }); setComparison(undefined); setSelectedPaths([]); }}><ArrowRightLeft size={20}/></button>
           <label>Right snapshot
-            <select aria-label="Right snapshot" value={rightId} onChange={event => { setSelection(previous => ({ ...previous, rightId: event.target.value })); setComparison(undefined); }} disabled={!snapshots.length || comparing}>
+            <select aria-label="Right snapshot" value={rightId} onChange={event => { setSelection(previous => ({ ...previous, rightId: event.target.value })); setComparison(undefined); setSelectedPaths([]); }} disabled={!snapshots.length || comparing}>
               <option value="">Select a snapshot</option>{snapshotOptions(leftId)}
             </select>
           </label>
           <button className="primary" disabled={!connected || !leftId || !rightId || leftId === rightId || comparing} onClick={() => void compare()}>{comparing ? "Comparing…" : "Compare"}</button>
         </div>
+        <SyncPlanPanel projectId={projectId} locations={locations} comparison={comparison} direction={direction}
+          selected={selectedPaths} eligible={eligible} connected={connected} scanBusy={activityCount > 0}
+          onDirectionChange={changeDirection} onSelectAll={setSelectedPaths} onRunning={setSyncRunning}
+          onScanDestination={id => {
+            const location = locations.find(item => item.id === id);
+            if (location) void capture(location);
+          }}/>
         {comparison && (
           <div className="surface comparison-result">
             {(!comparison.left.complete || !comparison.right.complete) && <div className="warning">At least one snapshot is incomplete. Missing entries may be unknown.</div>}
@@ -269,16 +293,22 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
             </div>
             <div className="comparison-scroll">
               <table className="comparison-table">
-                <thead><tr><th>Left · {locationName(comparison.left.location_id)}</th><th>Status</th><th>Right · {locationName(comparison.right.location_id)}</th></tr></thead>
+                <thead><tr><th className="select-cell" aria-label="Select for copy"/><th>Left · {locationName(comparison.left.location_id)}</th><th>Status</th><th>Right · {locationName(comparison.right.location_id)}</th></tr></thead>
                 <tbody>
-                  {filtered.slice(selectedPage * pageSize, (selectedPage + 1) * pageSize).map((item, index) => (
+                  {filtered.slice(selectedPage * pageSize, (selectedPage + 1) * pageSize).map((item, index) => {
+                    const copyPath = copyablePath(comparison, item, direction);
+                    return (
                     <tr key={selectedPage * pageSize + index}>
+                      <td className="select-cell">{copyPath && <input type="checkbox" aria-label={`Select ${copyPath}`}
+                        checked={selectedPaths.includes(copyPath)} disabled={syncRunning}
+                        onChange={() => togglePath(copyPath)}/>}</td>
                       <td><EntryCell entry={item.left}/></td>
                       <td className="status-cell"><span className={`diff-badge ${item.status}`} title={item.reason ?? undefined}>{labels[item.status]}</span></td>
                       <td><EntryCell entry={item.right}/></td>
                     </tr>
-                  ))}
-                  {!filtered.length && <tr><td colSpan={3} className="no-results">No matching differences.</td></tr>}
+                    );
+                  })}
+                  {!filtered.length && <tr><td colSpan={4} className="no-results">No matching differences.</td></tr>}
                 </tbody>
               </table>
             </div>

@@ -1,13 +1,17 @@
 from dataclasses import asdict
 from pathlib import Path
 from secrets import compare_digest
+from threading import Event, Lock
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
-from sync_app.models import LocationRole
+from sync_app.models import LocationRole, SyncMode
 from sync_app.api.scan_jobs import ScanJobs
 from sync_app.diff import compare_snapshots
+from sync_app.executor import SyncExecutor
+from sync_app.history import SyncHistory
+from sync_app.planner import create_plan, validate_locations
 from sync_app.snapshots.exchange import SnapshotExchange
 from sync_app.snapshots.repository import SnapshotRepository
 from sync_app.storage.catalog import Catalog
@@ -33,7 +37,14 @@ class ManifestPath(BaseModel):
     path: str
 
 
-def create_app(database_path: Path, token: str) -> FastAPI:
+class PlanInput(BaseModel):
+    source_snapshot_id: str
+    destination_snapshot_id: str
+    mode: SyncMode
+    selected_paths: list[str] | None = None
+
+
+def create_app(database_path: Path, token: str, *, recover_interrupted: bool = False) -> FastAPI:
     if not token:
         raise ValueError("A local API token is required")
     database = Database(database_path)
@@ -41,6 +52,12 @@ def create_app(database_path: Path, token: str) -> FastAPI:
     snapshots = SnapshotRepository(database)
     exchange = SnapshotExchange(snapshots)
     jobs = ScanJobs(snapshots)
+    history = SyncHistory(database)
+    executor = SyncExecutor(history)
+    coordinator = Lock()
+    executions: dict[str, Event] = {}
+    if recover_interrupted:
+        history.recover()
 
     def authorize(authorization: str = Header(default="")):
         if not compare_digest(authorization.encode(), f"Bearer {token}".encode()):
@@ -91,7 +108,10 @@ def create_app(database_path: Path, token: str) -> FastAPI:
     def start_scan(project_id: str, location_id: str, background_tasks: BackgroundTasks):
         try:
             location = catalog.get_location(project_id, location_id)
-            job = jobs.create(location)
+            with coordinator:
+                if history.active():
+                    raise ValueError("Wait for the current synchronization before scanning")
+                job = jobs.create(location)
         except KeyError as error:
             raise HTTPException(status_code=404, detail="Location not found") from error
         except ValueError as error:
@@ -144,5 +164,71 @@ def create_app(database_path: Path, token: str) -> FastAPI:
             return exchange.import_file(Path(payload.path))
         except (ValueError, OSError) as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
+
+    @app.post("/projects/{project_id}/plans", status_code=201)
+    def preview_plan(project_id: str, payload: PlanInput):
+        try:
+            source = snapshots.get(payload.source_snapshot_id, project_id)
+            destination = snapshots.get(payload.destination_snapshot_id, project_id)
+            source_location = catalog.get_location(project_id, source.summary.location_id)
+            destination_location = catalog.get_location(project_id, destination.summary.location_id)
+            plan = create_plan(source, destination, source_location, destination_location,
+                               catalog.device.id, payload.mode, payload.selected_paths)
+            history.save(plan)
+            return plan
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
+        except (ValueError, OSError) as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+
+    @app.get("/projects/{project_id}/plans")
+    def list_plans(project_id: str):
+        return history.list(project_id)
+
+    @app.get("/projects/{project_id}/plans/{plan_id}")
+    def get_plan(project_id: str, plan_id: str):
+        try:
+            return history.get(project_id, plan_id)
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail="Synchronization plan not found") from error
+
+    @app.post("/projects/{project_id}/plans/{plan_id}/execute", status_code=202)
+    def execute_plan(project_id: str, plan_id: str, background_tasks: BackgroundTasks):
+        try:
+            with coordinator:
+                if jobs.has_active():
+                    raise ValueError("Wait for active scans before synchronizing")
+                preview = history.get(project_id, plan_id)
+                source = catalog.get_location(project_id, preview.source_location_id)
+                destination = catalog.get_location(project_id, preview.destination_location_id)
+                validate_locations(source, destination, catalog.device.id)
+                plan = history.claim(project_id, plan_id)
+                cancel = Event()
+                executions[plan.id] = cancel
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
+        except (ValueError, OSError) as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+
+        def run():
+            try:
+                executor.run(plan, source, destination, catalog.device.id, cancel)
+            finally:
+                with coordinator:
+                    executions.pop(plan.id, None)
+
+        background_tasks.add_task(run)
+        return plan
+
+    @app.post("/projects/{project_id}/plans/{plan_id}/cancel")
+    def cancel_plan(project_id: str, plan_id: str):
+        try:
+            with coordinator:
+                plan = history.get(project_id, plan_id)
+                if plan.id in executions:
+                    executions[plan.id].set()
+                return plan
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail="Synchronization plan not found") from error
 
     return app

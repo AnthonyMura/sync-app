@@ -37,3 +37,12 @@ Specification: [module contract](../docs/modules/scanner.md).
 - Verification: Cancellation test confirms no snapshot is saved. Desktop smoke captured both real temporary folders and compared them.
 - Blockers: Cloud reparse point support is conservative. Cancellation during a single large file hash and scan cache remain pending.
 - Next: Verify capture behavior on actual cloud-client folders and profile repeated scans.
+
+## 2026-12-22T14:52:04+03:00 - Exclude transfer staging artifacts
+
+- Actions: Ignore reserved transfer temporary filenames and coordinate scan starting with an active synchronization.
+- Changes: `backend/src/sync_app/scanner/__init__.py`, `backend/src/sync_app/api/scan_jobs.py`, `backend/tests/test_sync.py`.
+- Decisions: Avoid recording incomplete staged files in snapshots. Treat transfers and scans as mutually exclusive through the desktop API.
+- Verification: Staging-artifact exclusion and post-copy destination capture passed.
+- Blockers: Automatic cleanup of crash-orphaned staging files is pending.
+- Next: Profile hash caching and test real cloud folders.

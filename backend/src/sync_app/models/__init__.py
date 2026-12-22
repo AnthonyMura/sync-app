@@ -134,3 +134,58 @@ class Difference:
     left: FileObservation | None
     right: FileObservation | None
     reason: str | None = None
+
+
+class SyncMode(StrEnum):
+    UPDATE = "update"
+    MANUAL = "manual"
+
+
+class OperationAction(StrEnum):
+    COPY = "copy"
+    CREATE_DIRECTORY = "create_directory"
+
+
+class OperationStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    INTERRUPTED = "interrupted"
+
+
+class PlanStatus(StrEnum):
+    PREVIEW = "preview"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    PARTIAL = "partial"
+    CANCELLED = "cancelled"
+    INTERRUPTED = "interrupted"
+
+
+@dataclass(frozen=True, slots=True)
+class SyncOperation:
+    id: str
+    action: OperationAction
+    source_path: str
+    destination_path: str
+    source_size: int | None
+    source_hash: str | None
+    destination_hash: str | None
+    status: OperationStatus = OperationStatus.PENDING
+    message: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SyncPlan:
+    id: str
+    project_id: str
+    source_snapshot_id: str
+    destination_snapshot_id: str
+    source_location_id: str
+    destination_location_id: str
+    created_at: str
+    mode: SyncMode
+    status: PlanStatus
+    operations: tuple[SyncOperation, ...]

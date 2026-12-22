@@ -73,6 +73,42 @@ export interface Comparison {
   right_issues: { path: string; message: string }[];
 }
 
+export type SyncMode = "update" | "manual";
+export type OperationStatus = "pending" | "running" | "succeeded" | "failed" | "cancelled" | "interrupted";
+export type PlanStatus = "preview" | "running" | "completed" | "partial" | "cancelled" | "interrupted";
+
+export interface SyncOperation {
+  id: string;
+  action: "copy" | "create_directory";
+  source_path: string;
+  destination_path: string;
+  source_size: number | null;
+  source_hash: string | null;
+  destination_hash: string | null;
+  status: OperationStatus;
+  message: string | null;
+}
+
+export interface SyncPlan {
+  id: string;
+  project_id: string;
+  source_snapshot_id: string;
+  destination_snapshot_id: string;
+  source_location_id: string;
+  destination_location_id: string;
+  created_at: string;
+  mode: SyncMode;
+  status: PlanStatus;
+  operations: SyncOperation[];
+}
+
+export interface PlanInput {
+  source_snapshot_id: string;
+  destination_snapshot_id: string;
+  mode: SyncMode;
+  selected_paths?: string[];
+}
+
 export interface SyncBridge {
   health(): Promise<Health>;
   projects(): Promise<Project[]>;
@@ -88,4 +124,9 @@ export interface SyncBridge {
   compare(projectId: string, leftId: string, rightId: string): Promise<Comparison>;
   exportSnapshot(projectId: string, snapshotId: string): Promise<boolean>;
   importSnapshot(): Promise<SnapshotSummary | null>;
+  previewPlan(projectId: string, input: PlanInput): Promise<SyncPlan>;
+  plans(projectId: string): Promise<SyncPlan[]>;
+  plan(projectId: string, planId: string): Promise<SyncPlan>;
+  executePlan(projectId: string, planId: string): Promise<SyncPlan>;
+  cancelPlan(projectId: string, planId: string): Promise<SyncPlan>;
 }

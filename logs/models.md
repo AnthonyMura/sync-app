@@ -28,3 +28,12 @@ Specification: [module contract](../docs/modules/models.md).
 - Verification: Seventeen backend tests passed, including comparison and manifest round trips.
 - Blockers: Synchronization plan and operation models remain to be defined.
 - Next: Design plan operations with explicit source and destination preconditions.
+
+## 2026-12-22T14:52:04+03:00 - Synchronization plan contracts
+
+- Actions: Added update and manual mode, immutable plan and copy operation models, and durable plan and operation statuses.
+- Changes: `backend/src/sync_app/models/__init__.py`, `desktop/src/shared/contracts.ts`.
+- Decisions: Represent copy and directory creation explicitly with source size/hash and an expected destination hash or absence.
+- Verification: Backend plan, API, execution and desktop smoke tests passed.
+- Blockers: Deletion policies, baseline models and recoverable prior versions remain pending.
+- Next: Extend the contract for mirror deletions and shared-baseline conflict handling.

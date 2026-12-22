@@ -55,3 +55,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: Seventeen backend tests passed, including migration, immutable history, comparison, invalid import and cancellation. The Electron desktop smoke passed with actual folder scans and comparison. Production build and documentation checks passed.
 - Blockers: File copy operations and conflict resolution are not implemented. Cloud-specific reparse point handling and large data performance need further validation.
 - Next: Begin Stage 3 with update/manual synchronization plans, reviewed operations and verified staged file transfer.
+
+## 2026-12-22T14:52:04+03:00 - Stage 3 local synchronization
+
+- Actions: Implemented update and manual synchronization plans, staged verified file transfer, cancellation and retry, durable synchronization history, desktop plan review and destination rescanning.
+- Changes: `backend/src/sync_app/`, `backend/tests/test_sync.py`, `backend/tests/test_snapshots.py`, `desktop/src/`, `desktop/tests/smoke.cjs`, `README.md`, `docs/`, `backlog/README.md`, `logs/`.
+- Decisions: Use schema v3 and exclusive local backend ownership. Copy only from two saved local snapshots, preserve destination-only entries, display replacement operations before approval and revalidate live contents. Rescan the target explicitly after synchronization.
+- Verification: Full test runner passed: 27 backend tests, documentation validator, TypeScript/Vite build and real hidden desktop workflow. Verified cancellation, stale-file rejection, interrupted retry, same-drive copies, no-clobber publication, and fresh snapshot comparison.
+- Blockers: Mirror deletions, two-way conflict resolution, versioned backup recovery and multi-target plans are pending. Cloud-client providers and real network/removable drives require additional checking.
+- Next: Start Stage 4 with recoverable version preservation and reviewed mirror deletion, followed by baseline-based two-way synchronization.

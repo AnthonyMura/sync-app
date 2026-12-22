@@ -3,7 +3,7 @@ import { spawn, ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import type { LocationInput } from "../shared/contracts";
+import type { LocationInput, PlanInput } from "../shared/contracts";
 
 let backend: ChildProcess | undefined;
 let port: number | undefined;
@@ -96,6 +96,16 @@ function registerHandlers() {
     request(`/scan-jobs/${encodeURIComponent(jobId)}/cancel`, {}));
   ipcMain.handle("sync:compare", (_event, projectId: string, leftId: string, rightId: string) =>
     request(`/projects/${encodeURIComponent(projectId)}/compare`, { left_id: leftId, right_id: rightId }, 120000));
+  ipcMain.handle("sync:preview-plan", (_event, projectId: string, input: PlanInput) =>
+    request(`/projects/${encodeURIComponent(projectId)}/plans`, input, 120000));
+  ipcMain.handle("sync:plans", (_event, projectId: string) =>
+    request(`/projects/${encodeURIComponent(projectId)}/plans`, undefined, 120000));
+  ipcMain.handle("sync:plan", (_event, projectId: string, planId: string) =>
+    request(`/projects/${encodeURIComponent(projectId)}/plans/${encodeURIComponent(planId)}`, undefined, 120000));
+  ipcMain.handle("sync:execute-plan", (_event, projectId: string, planId: string) =>
+    request(`/projects/${encodeURIComponent(projectId)}/plans/${encodeURIComponent(planId)}/execute`, {}));
+  ipcMain.handle("sync:cancel-plan", (_event, projectId: string, planId: string) =>
+    request(`/projects/${encodeURIComponent(projectId)}/plans/${encodeURIComponent(planId)}/cancel`, {}));
   ipcMain.handle("sync:export-snapshot", async (event, projectId: string, snapshotId: string) => {
     const window = BrowserWindow.fromWebContents(event.sender);
     if (!window) return false;

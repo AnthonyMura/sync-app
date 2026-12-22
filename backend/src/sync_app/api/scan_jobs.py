@@ -54,6 +54,10 @@ class ScanJobs:
             return [job.payload() for job in self.jobs.values()
                     if job.location.project_id == project_id and job.status in ("queued", "running", "saving")]
 
+    def has_active(self) -> bool:
+        with self.lock:
+            return any(job.status in ("queued", "running", "saving") for job in self.jobs.values())
+
     def cancel(self, job_id: str) -> dict:
         with self.lock:
             job = self.jobs[job_id]

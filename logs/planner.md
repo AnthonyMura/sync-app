@@ -10,3 +10,12 @@ Specification: [module contract](../docs/modules/planner.md).
 - Verification: documentation structure check is recorded in the project log.
 - Blockers: implementation has not started.
 - Next: Implement update/manual plan generation and reject invalid or unsafe destinations.
+
+## 2026-12-22T14:52:04+03:00 - Update and manual copy plan generation
+
+- Actions: Implemented directional planning from two saved snapshots with selected paths, required parent folders, source and destination preconditions and root checks.
+- Changes: `backend/src/sync_app/planner/__init__.py`, `backend/tests/test_sync.py`, `docs/modules/planner.md`.
+- Decisions: Update copies eligible new and modified entries. Unique move suggestions copy to the source name while preserving the previous destination name. Unknowns, collisions and destination-only entries are excluded.
+- Verification: Preview-only behavior, nested parent creation and manual selection tests passed.
+- Blockers: Mirror deletion, multi-target batches and two-way conflict planning are not implemented.
+- Next: Implement explicitly reviewed mirror deletion and baseline-aware conflict rules.

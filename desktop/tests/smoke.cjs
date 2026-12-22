@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { mkdirSync, writeFileSync } = require("node:fs");
+const { mkdirSync, writeFileSync, readFileSync } = require("node:fs");
 const { join, resolve } = require("node:path");
 const { app } = require("electron");
 
@@ -12,6 +12,7 @@ mkdirSync(backup);
 writeFileSync(join(work, "report.txt"), "new version");
 writeFileSync(join(backup, "report.txt"), "old version");
 writeFileSync(join(work, "new.txt"), "new file");
+writeFileSync(join(backup, "backup-only.txt"), "preserve");
 app.setPath("userData", temporary);
 app.setAppPath(resolve(__dirname, ".."));
 let exitCode = 1;
@@ -88,13 +89,44 @@ app.once("browser-window-created", (_event, window) => {
           button("Compare").click();
           await until(() => document.querySelector(".comparison-table")?.textContent.includes("report.txt"), "comparison table");
           const differences = document.querySelector(".comparison-table").textContent;
+          await until(() => document.querySelector('input[aria-label="Select report.txt"]'), "copy selection");
+          document.querySelector('input[aria-label="Select report.txt"]').click();
+          await until(() => button("Preview selected (1)"), "manual preview button");
+          button("Preview selected (1)").click();
+          await until(() => button("Execute copy plan"), "reviewed copy plan");
+          const preview = document.querySelector(".plan-table").textContent;
+          button("Execute copy plan").click();
+          await until(() => document.querySelector(".plan-header .badge")?.textContent === "completed", "manual copy result");
+          await until(() => button("Preview update (2)"), "update preview button");
+          button("Preview update (2)").click();
+          await until(() => button("Execute copy plan"), "reviewed update plan");
+          button("Execute copy plan").click();
+          await until(() => document.querySelector(".plan-header .badge")?.textContent === "completed", "update copy result");
+          const plans = await window.sync.plans(project.id);
+          await until(() => button("Scan destination"), "post-copy scan button");
+          button("Scan destination").click();
+          await until(() => document.querySelectorAll(".snapshot-row").length === 3, "new destination snapshot");
+          const currentSnapshots = await window.sync.snapshots(project.id);
+          const currentBackup = currentSnapshots.find(item => item.location_id === locations.find(location => location.name === "Local backup").id);
+          const rightSelect = document.querySelector('select[aria-label="Right snapshot"]');
+          rightSelect.value = currentBackup.id;
+          rightSelect.dispatchEvent(new Event("change", { bubbles: true }));
+          button("Compare").click();
+          await until(() => {
+            const text = document.querySelector(".comparison-table")?.textContent ?? "";
+            return text.includes("backup-only.txt") && !text.includes("report.txt") && !text.includes("new.txt");
+          }, "post-copy comparison");
+          const afterSync = document.querySelector(".comparison-table").textContent;
           return {
             health: health.status,
             count: locations.length,
             roles: locations.map(location => location.role).sort(),
             visible: document.body.textContent.includes("Desktop smoke project"),
-            snapshots: (await window.sync.snapshots(project.id)).length,
+            snapshots: currentSnapshots.length,
             differences,
+            preview,
+            afterSync,
+            plans: plans.map(plan => ({ status: plan.status, mode: plan.mode })),
           };
         })()
       `);
@@ -102,11 +134,17 @@ app.once("browser-window-created", (_event, window) => {
       assert.equal(state.count, 2);
       assert.deepEqual(state.roles, ["backup", "working"]);
       assert.equal(state.visible, true);
-      assert.equal(state.snapshots, 2);
+      assert.equal(state.snapshots, 3);
       assert.match(state.differences, /Modified/);
       assert.match(state.differences, /new\.txt/);
       assert.match(state.differences, /Left only|Right only/);
-      console.log("Desktop smoke passed: project, location forms, duplicate rejection, scans and comparison.");
+      assert.match(state.preview, /Replace file/);
+      assert.doesNotMatch(state.afterSync, /Modified|report\.txt|new\.txt/);
+      assert.deepEqual(state.plans, [{ status: "completed", mode: "update" }, { status: "completed", mode: "manual" }]);
+      assert.equal(readFileSync(join(backup, "report.txt"), "utf8"), "new version");
+      assert.equal(readFileSync(join(backup, "new.txt"), "utf8"), "new file");
+      assert.equal(readFileSync(join(backup, "backup-only.txt"), "utf8"), "preserve");
+      console.log("Desktop smoke passed: scans, comparison, selective copy, update, and preservation of destination-only files.");
       exitCode = 0;
     } catch (error) {
       console.error(error);
