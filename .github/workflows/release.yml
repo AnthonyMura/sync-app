@@ -39,7 +39,6 @@ jobs:
             desktop/release/*.exe
             desktop/release/*.dmg
             desktop/release/*.zip
-            desktop/release/*.AppImage
             desktop/release/*.deb
 
   release:
@@ -57,6 +56,5 @@ jobs:
             artifacts/**/*.exe
             artifacts/**/*.dmg
             artifacts/**/*.zip
-            artifacts/**/*.AppImage
             artifacts/**/*.deb
           generate_release_notes: true

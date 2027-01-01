@@ -47,7 +47,7 @@ Download from [GitHub Releases](https://github.com/AnthonyMura/sync-app/releases
 
 - **Windows**: NSIS installer or portable `.exe`.
 - **macOS**: `.dmg` / `.zip`. Builds are not notarized yet — right-click the app and choose *Open* the first time.
-- **Linux**: `.AppImage` or `.deb`.
+- **Linux**: `.deb` (Ubuntu and Debian).
 
 The application stores its database and file versions in the per-user application data directory; nothing else is touched.
 
