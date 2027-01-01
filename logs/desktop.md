@@ -100,3 +100,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Full runner passed: 38 backend tests, docs validator, production build and Electron smoke.
 - Blockers: None.
 - Next: Native cross-machine sync remains a backlog discussion (see LOG.md).
+
+## 2027-01-01T19:40:00+03:00 - Sync-arrows glass icon
+
+- Actions: Replaced the synthwave-sunset icon with four curved sync arrows (alternating pink and orange) circling on a translucent glass rounded rectangle, per the user's request.
+- Changes: `tools/make_icon.py`, `desktop/build/icon.png`, `desktop/build/icon.ico`.
+- Decisions: Keep stdlib-only generation; render at 2x supersample with distance-field antialiasing; transparent outside the rounded panel so the glass reads on dark taskbars.
+- Verification: Generator runs clean; icon visually checked; full runner passed.
+- Blockers: None.
+- Next: None.
