@@ -39,7 +39,11 @@ Everything stays local: metadata, hashes and file versions live beside the appli
 - Saved file versions with restore-as.
 - Zip/rar archive export of folders or selected entries.
 - Manifest export/import to move project state between machines.
-- Dark terminal-styled UI with a frameless window; Windows, macOS and Linux.
+- Terminal-styled UI with a frameless window and a dark/light theme toggle; Windows, macOS and Linux.
+
+## Themes
+
+The app ships with two themes: the dark terminal look is the default, and a light theme is available through the toggle in the sidebar footer (next to the version label). The choice is stored per machine in the app's local storage, so each computer keeps its own preference across restarts and updates.
 
 ## Install
 
