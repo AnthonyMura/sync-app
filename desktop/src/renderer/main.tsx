@@ -25,6 +25,7 @@ function App() {
   const [root, setRoot] = useState("");
   const [role, setRole] = useState<Role>("working");
   const [busy, setBusy] = useState(false);
+  const [zen, setZen] = useState(true);
 
   async function connect(preferredId?: string) {
     setError("");
@@ -55,6 +56,27 @@ function App() {
     }
     return () => { active = false; };
   }, [selected, refreshVersion]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const onMove = (event: MouseEvent) => {
+      if (event.clientY <= 16) {
+        setZen(false);
+        clearTimeout(timer);
+        timer = setTimeout(() => setZen(true), 2400);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "b") setZen(previous => !previous);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
 
   function open(type: "project" | "location") {
     setName("");
@@ -140,7 +162,7 @@ function App() {
       </aside>
 
       <main>
-        <header className="topbar">
+        <header className={"topbar" + (zen ? " hidden" : "")}>
           <span>Workspace <span className="crumb">/</span> {project?.name ?? "Projects"}</span>
           <div className="topbar-actions">
             <button className="subtle" onClick={() => void importSnapshot()} disabled={!health}>

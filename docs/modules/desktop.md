@@ -6,7 +6,7 @@ Code path: `desktop`.
 
 Dependencies: API contract.
 
-Owns Electron lifecycle, preload IPC, React renderer, project browser, comparison views, plan review and operation progress. Manages the local Python process.
+Owns Electron lifecycle, preload IPC, React renderer, project browser, comparison views, plan review and operation progress. Manages the local Python process. The renderer is a dark glass theme with a monospace accent layer; the project workspace is split into Locations, Snapshots and Compare & sync tabs; the top bar auto-hides until the pointer reaches the top edge (toggle: Ctrl+Shift+B).
 
 ## First implementation milestone
 

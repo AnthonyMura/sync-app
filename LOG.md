@@ -82,3 +82,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: Full runner passed: 38 backend tests (2 new), documentation validator, production build and extended Electron smoke.
 - Blockers: Windows packaging and Stage 4 two-way synchronization remain pending.
 - Next: Implement Windows packaging and baseline two-way synchronization.
+
+## 2027-01-01T19:10:00+03:00 - GUI redesign: dark glass theme, tabs, zen top bar
+
+- Actions: Redesigned the desktop interface on user request: dark glass theme derived from the terminal-chat palette, tabbed workspace (Locations, Snapshots, Compare & sync) replacing the single vertical flow, and a zen-style auto-hiding top bar revealed by pointer at the top edge or Ctrl+Shift+B.
+- Changes: `desktop/src/renderer/`, `desktop/tests/smoke.cjs`, `docs/modules/desktop.md`, `logs/desktop.md`.
+- Decisions: Translucent surfaces with backdrop blur over a near-black base; one green accent; monospace for structural labels; zen bar overlays content (Zen-browser pattern) rather than shifting layout.
+- Verification: Full runner passed: 38 backend tests, documentation validator, production build and Electron smoke with tab navigation.
+- Blockers: None.
+- Next: Iterate on the visual direction after user review.

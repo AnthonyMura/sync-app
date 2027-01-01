@@ -49,6 +49,7 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
   const [direction, setDirection] = useState<Direction>("left_to_right");
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
   const [syncRunning, setSyncRunning] = useState(false);
+  const [tab, setTab] = useState<"locations" | "snapshots" | "compare">("locations");
 
   function locationName(id: string) {
     return locations.find(location => location.id === id)?.name ?? "Unknown location";
@@ -190,6 +191,13 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
     <div className="snapshot-workspace">
       {error && <div role="alert" className="error">{error}</div>}
       {notice && <div role="status" className="notice">{notice}<button className="icon-btn" aria-label="Dismiss message" onClick={() => setNotice("")}><X size={15}/></button></div>}
+      <nav className="tabs" aria-label="Workflow">
+        {([["locations", "Locations"], ["snapshots", "Snapshots"], ["compare", "Compare & sync"]] as const).map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "tab active" : "tab"}
+            onClick={() => setTab(id)}>{label}</button>
+        ))}
+      </nav>
+      <section className="tab-panel" hidden={tab !== "locations"}>
       <div className="section-title"><h2>Locations</h2><span>{locations.length} folders</span></div>
       {locations.length ? (
         <div className="location-list">
@@ -228,7 +236,8 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
         </div>
       )}
 
-      <section className="snapshot-section">
+      </section>
+      <section className="tab-panel" hidden={tab !== "snapshots"}>
         <div className="section-title"><h2>Snapshots</h2><span>{snapshots.length} saved</span></div>
         {snapshots.length ? (
           <div className="surface snapshot-history">
@@ -247,8 +256,8 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
         ) : <div className="empty compact"><ScanLine size={30}/><p>Scan a location to save its current folder state.</p></div>}
       </section>
 
-      <section className="snapshot-section">
-        <div className="section-title"><h2>Compare snapshots</h2></div>
+      <section className="tab-panel" hidden={tab !== "compare"}>
+        <div className="section-title"><h2>Compare &amp; sync</h2></div>
         <div className="surface compare-controls">
           <label>Left snapshot
             <select aria-label="Left snapshot" value={leftId} onChange={event => { setSelection(previous => ({ ...previous, leftId: event.target.value })); setComparison(undefined); setSelectedPaths([]); }} disabled={!snapshots.length || comparing}>

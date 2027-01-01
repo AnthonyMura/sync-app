@@ -64,3 +64,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Full runner passed: 38 backend tests, documentation validator, production build and Electron smoke covering selective copy, update, versioned backup, mirror, restoration, export/import and cancellation.
 - Blockers: Windows packaging itself remains pending (backlog Stage 4).
 - Next: Implement Windows packaging against the `resources/backend` layout.
+
+## 2027-01-01T19:10:00+03:00 - GUI redesign: dark glass theme, workflow tabs, zen top bar
+
+- Actions: Rebuilt the renderer as a dark glass interface with a monospace accent layer, split the project workspace into Locations, Snapshots and Compare & sync tabs, and made the top bar auto-hide until the pointer reaches the top edge. Updated the smoke test to click the Compare & sync tab before the comparison flow.
+- Changes: `desktop/src/renderer/styles.css`, `desktop/src/renderer/main.tsx`, `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/tests/smoke.cjs`, `docs/modules/desktop.md`.
+- Decisions: Palette taken from the terminal-chat dark reference (near-black base, translucent charcoal glass, soft borders, single green accent). Tabs replace the long vertical flow; the zen bar overlays content instead of pushing it (Zen-browser pattern), toggle Ctrl+Shift+B. Monospace reserved for labels, badges, table headers and section-title markers.
+- Verification: Full runner passed: 38 backend tests, documentation validator, production build and Electron smoke including the new tab click, export/import and cancellation.
+- Blockers: None.
+- Next: Collect user feedback on the visual direction.

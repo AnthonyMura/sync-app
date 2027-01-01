@@ -57,6 +57,11 @@ app.once("browser-window-created", (_event, window) => {
           };
           const button = (text, parent = document) => [...parent.querySelectorAll("button")]
             .find(item => item.textContent.trim() === text && !item.disabled);
+          const clickTab = (name) => {
+            const tab = [...document.querySelectorAll("button.tab")].find(item => item.textContent.trim() === name);
+            if (!tab) throw new Error("Missing tab: " + name);
+            tab.click();
+          };
           const setInput = (input, value) => {
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
             input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -98,6 +103,7 @@ app.once("browser-window-created", (_event, window) => {
           await until(() => document.querySelectorAll(".snapshot-row").length === 1, "working snapshot");
           document.querySelector('button[aria-label="Scan Local backup"]').click();
           await until(() => document.querySelectorAll(".snapshot-row").length === 2, "backup snapshot");
+          clickTab("Compare & sync");
           await until(() => button("Compare"), "enabled compare button");
           button("Compare").click();
           await until(() => document.querySelector(".comparison-table")?.textContent.includes("report.txt"), "comparison table");
