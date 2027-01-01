@@ -1246,8 +1246,15 @@ h2 {
 .export-row label { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
 .destination-line { display: flex; gap: 8px; align-items: center; }
 .scope-row { gap: 16px; }
-.scope-option { display: flex; gap: 6px; align-items: center; color: var(--text); font-size: 12px; }
-.scope-option input { accent-color: var(--accent); }
+.seg { display: inline-flex; border: 1px solid var(--line); background: var(--bg-deep); }
+.seg-btn { background: transparent; border: 0; border-right: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 12px; padding: 6px 14px; cursor: pointer; }
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover:not(:disabled):not(.active) { background: var(--glass); color: var(--text); }
+.seg-btn.active { background: var(--accent-soft); color: var(--accent); }
+.seg-btn:disabled { opacity: .5; cursor: default; }
+.filter-row select { min-width: 150px; }
+.entry-row:hover { background: var(--glass); }
+.show-more { justify-self: start; }
 .entry-checklist { max-height: 260px; overflow: auto; display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--line-soft); background: var(--bg-deep); }
 .entry-row { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
 .entry-row input { accent-color: var(--accent); }

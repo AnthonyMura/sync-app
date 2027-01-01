@@ -372,6 +372,9 @@ function ExportPanel({ projectId, locations, connected, notify, fail }: ExportPr
   const [formats, setFormats] = useState<ArchiveFormat[]>([]);
   const [format, setFormat] = useState("zip");
   const [scope, setScope] = useState<"all" | "selected">("all");
+  const [kind, setKind] = useState<"all" | "folders" | "files">("all");
+  const [ext, setExt] = useState("");
+  const [shown, setShown] = useState(500);
   const [entries, setEntries] = useState<LocationEntry[]>([]);
   const [truncated, setTruncated] = useState(false);
   const [query, setQuery] = useState("");
@@ -412,10 +415,23 @@ function ExportPanel({ projectId, locations, connected, notify, fail }: ExportPr
     return () => clearInterval(timer);
   }, [job?.id, active]);
 
+  const extensions = useMemo(() => {
+    const found = new Set<string>();
+    entries.forEach(entry => {
+      if (entry.kind !== "file") return;
+      const match = entry.path.match(/\.[^.\\/]+$/);
+      if (match) found.add(match[0].toLowerCase());
+    });
+    return [...found].sort();
+  }, [entries]);
+
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return entries.filter(entry => !needle || entry.path.toLowerCase().includes(needle));
-  }, [entries, query]);
+    return entries.filter(entry =>
+      (kind === "all" || (kind === "folders" ? entry.kind === "directory" : entry.kind === "file")) &&
+      (!ext || (entry.kind === "file" && entry.path.toLowerCase().endsWith(ext))) &&
+      (!needle || entry.path.toLowerCase().includes(needle)));
+  }, [entries, kind, ext, query]);
 
   function toggleEntry(path: string) {
     setPicked(previous => previous.includes(path) ? previous.filter(item => item !== path) : [...previous, path]);
@@ -466,30 +482,47 @@ function ExportPanel({ projectId, locations, connected, notify, fail }: ExportPr
           </span>
         </label>
       </div>
-      <div className="export-row scope-row" role="radiogroup" aria-label="Export scope">
-        <label className="scope-option">
-          <input type="radio" name="export-scope" checked={scope === "all"} disabled={active} onChange={() => setScope("all")}/>
-          Everything
-        </label>
-        <label className="scope-option">
-          <input type="radio" name="export-scope" checked={scope === "selected"} disabled={active} onChange={() => setScope("selected")}/>
-          Selected entries
-        </label>
+      <div className="export-row scope-row">
+        <div className="seg" role="group" aria-label="Export scope">
+          <button className={scope === "all" ? "seg-btn active" : "seg-btn"} disabled={active} onClick={() => setScope("all")}>Everything</button>
+          <button className={scope === "selected" ? "seg-btn active" : "seg-btn"} disabled={active} onClick={() => setScope("selected")}>Selected entries</button>
+        </div>
       </div>
       {scope === "selected" && (
         <>
-          <input aria-label="Filter entries" placeholder="Filter paths…" value={query} onChange={event => setQuery(event.target.value)}/>
+          <div className="export-row filter-row">
+            <div className="seg" role="group" aria-label="Entry kind">
+              {(["all", "folders", "files"] as const).map(value => (
+                <button key={value} className={kind === value ? "seg-btn active" : "seg-btn"}
+                  onClick={() => { setKind(value); setShown(500); }}>
+                  {value === "all" ? "All" : value === "folders" ? "Folders" : "Files"}
+                </button>
+              ))}
+            </div>
+            <select aria-label="Extension filter" value={ext} disabled={!extensions.length}
+              onChange={event => { setExt(event.target.value); setShown(500); }}>
+              <option value="">All extensions</option>
+              {extensions.map(value => <option key={value} value={value}>{value}</option>)}
+            </select>
+            <input aria-label="Filter entries" placeholder="Search paths…" value={query}
+              onChange={event => { setQuery(event.target.value); setShown(500); }}/>
+          </div>
           <div className="entry-checklist">
-            {visible.map(entry => (
+            {visible.slice(0, shown).map(entry => (
               <label className="entry-row" key={entry.path}>
                 <input type="checkbox" checked={picked.includes(entry.path)} disabled={active} onChange={() => toggleEntry(entry.path)}/>
                 {entry.kind === "directory" ? <Folder size={13}/> : <File size={13}/>}
                 <span title={entry.path}>{entry.path}</span>
               </label>
             ))}
+            {visible.length > shown && (
+              <button className="subtle show-more" onClick={() => setShown(previous => previous + 500)}>
+                Show more ({visible.length - shown} left)
+              </button>
+            )}
             {!visible.length && <span className="no-results">No entries match.</span>}
           </div>
-          {truncated && <div className="warning">Too many entries — the list is capped at 2000. Use the filter to narrow it.</div>}
+          {truncated && <div className="warning">Over 50000 entries — narrow with filters to reach the rest.</div>}
           <span className="export-hint">{picked.length} selected · folders include everything inside them</span>
         </>
       )}

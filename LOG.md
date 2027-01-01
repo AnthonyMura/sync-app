@@ -118,3 +118,20 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: Full runner passed: 38 backend tests, docs validator, production build and Electron smoke.
 - Blockers: None.
 - Next: Decide the cross-machine sync direction (network transport vs relay) in the backlog.
+
+## 2027-01-01T19:57:00+03:00 - Export archive tab
+
+- Actions: New Export tab archives a location folder to zip (stdlib) or rar (WinRAR Rar.exe) with everything/selected-entry scope, destination picker, progress, cancel and reveal; backend gained archive jobs, formats and entries endpoints.
+- Changes: `backend/src/sync_app/api/archive_jobs.py`, `backend/src/sync_app/api/__init__.py`, `backend/tests/test_api.py`, `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/src/renderer/styles.css`, `desktop/src/shared/contracts.ts`, `desktop/src/preload/index.ts`, `desktop/src/main/index.ts`, `docs/`, `logs/`.
+- Decisions: Keep archives read-only exports outside registered folders; rar availability detected at runtime.
+- Verification: Full runner passed: 39 backend tests, documentation validator, production build and Electron smoke.
+- Blockers: None.
+- Next: User review; packaging and Stage 4 two-way sync remain pending.
+
+## 2027-01-01T19:59:00+03:00 - Export tab refinements
+
+- Actions: Themed segmented scope/kind controls, extension+kind+path filters, chunked checklist, entries cap raised to 50000 so the truncation warning is a last resort.
+- Changes: `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/src/renderer/styles.css`, `backend/src/sync_app/api/__init__.py`, `logs/`.
+- Verification: full runner passed.
+- Blockers: None.
+- Next: User review.

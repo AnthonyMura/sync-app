@@ -136,3 +136,11 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Production build and Electron smoke passed; fixed a render crash caused by the un-unwrapped formats response.
 - Blockers: None.
 - Next: User review of the Export tab.
+
+## 2027-01-01T19:58:00+03:00 - Export filters and theme
+
+- Actions: Export scope and entry-kind controls are now square segmented buttons matching the app theme; entry checklist gained kind (all/folders/files), extension and path filters plus chunked rendering with Show more; backend entries cap raised to 50000.
+- Changes: `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/src/renderer/styles.css`, `backend/src/sync_app/api/__init__.py`.
+- Verification: full runner passed.
+- Blockers: None.
+- Next: None.

@@ -200,7 +200,7 @@ def create_app(database_path: Path, token: str, *, recover_interrupted: bool = F
                 for name in sorted(dirs) + sorted(files):
                     entries.append({"path": (path / name).relative_to(root).as_posix(),
                                     "kind": "directory" if name in dirs else "file"})
-                if len(entries) >= 2000:
+                if len(entries) >= 50000:
                     truncated = True
                     break
         return {"entries": entries, "truncated": truncated}
