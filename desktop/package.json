@@ -2,6 +2,7 @@
   "name": "sync-app-desktop",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "homepage": "https://github.com/AnthonyMura/sync-app",
   "author": "AnthonyMura <111364913+AnthonyMura@users.noreply.github.com>",
   "repository": {

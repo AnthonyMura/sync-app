@@ -78,3 +78,7 @@ Backend tests, documentation checks, the desktop production build and the Electr
 - [Module specifications and development logs](docs/modules.md)
 - [Implementation backlog](backlog/README.md)
 - [Project work history](LOG.md)
+
+## License
+
+MIT — see [LICENSE](LICENSE).
