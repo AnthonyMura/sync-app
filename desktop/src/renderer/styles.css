@@ -1,25 +1,25 @@
 :root {
-  --bg: #171022;
-  --bg-deep: #100b18;
+  --bg: #191214;
+  --bg-deep: #120d0f;
   --glass: rgba(255, 255, 255, .06);
   --glass-strong: rgba(255, 255, 255, .1);
-  --surface: rgba(38, 28, 54, .5);
-  --raised: #2c2140;
+  --surface: rgba(44, 33, 33, .5);
+  --raised: #2b2021;
   --line: rgba(255, 214, 196, .14);
   --line-soft: rgba(255, 214, 196, .08);
-  --text: #f4ecf0;
-  --muted: #b3a6bd;
-  --faint: #7e7190;
+  --text: #f6efe9;
+  --muted: #bcaca2;
+  --faint: #8a7a70;
   --accent: #ff9e5e;
   --accent-ink: #2b1204;
   --accent-soft: rgba(255, 158, 94, .15);
   --pink: #ff6f9d;
   --pink-soft: rgba(255, 111, 157, .14);
-  --sky: #6fb7ff;
+  --sand: #f0b489;
   --warn: #e8b45a;
   --danger: #e57373;
   --danger-ink: #2a1214;
-  --info: var(--sky);
+  --info: var(--sand);
   --mono: "Cascadia Code", ui-monospace, "JetBrains Mono", Consolas, monospace;
   --radius: 14px;
   --shadow: 0 12px 40px rgba(0, 0, 0, .45);
@@ -39,9 +39,9 @@ body {
   margin: 0;
   background:
     radial-gradient(1200px 700px at 85% -15%, rgba(255, 111, 157, .16), transparent 62%),
-    radial-gradient(1000px 650px at -10% 115%, rgba(255, 158, 94, .14), transparent 60%),
-    radial-gradient(900px 600px at 110% 110%, rgba(111, 183, 255, .1), transparent 60%),
-    linear-gradient(180deg, var(--bg-deep), var(--bg) 45%, #241531);
+    radial-gradient(1000px 650px at -10% 115%, rgba(255, 158, 94, .16), transparent 60%),
+    radial-gradient(900px 600px at 110% 110%, rgba(240, 180, 137, .08), transparent 60%),
+    linear-gradient(180deg, var(--bg-deep), var(--bg) 45%, #2a1a17);
   background-attachment: fixed;
 }
 
@@ -671,7 +671,7 @@ h2 {
   margin-top: 3px;
   font-size: 12px;
   font-family: var(--mono);
-  color: var(--sky);
+  color: var(--sand);
 }
 
 .surface {

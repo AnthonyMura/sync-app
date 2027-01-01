@@ -109,3 +109,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Generator runs clean; icon visually checked; full runner passed.
 - Blockers: None.
 - Next: None.
+
+## 2027-01-01T19:41:00+03:00 - Warm palette pass: blue out of the base tones
+
+- Actions: Removed the blue/violet cast from the theme per user feedback (eye strain on long sessions): warm charcoal base `#191214`/`#120d0f`, warm surfaces and text/muted/faint neutrals, `--sky` replaced by warm sand `#f0b489` (machine line and `--info`), background radials de-blued with a warmer bottom stop, window backgroundColor warmed to match.
+- Changes: `desktop/src/renderer/styles.css`, `desktop/src/main/index.ts`.
+- Decisions: Peach stays the primary accent; pink kept as a secondary glow; no cool hues remain in base tones, glows and info color.
+- Verification: Full runner passed: 38 backend tests, docs validator, production build and Electron smoke.
+- Blockers: None.
+- Next: Further GUI design iteration on user review.

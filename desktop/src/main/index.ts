@@ -179,7 +179,7 @@ function createWindow() {
     icon: join(app.getAppPath(), "build", "icon.png"),
     frame: false,
     show: false,
-    backgroundColor: "#150f1c",
+    backgroundColor: "#191214",
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
       contextIsolation: true,
