@@ -136,3 +136,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: full runner passed.
 - Blockers: None.
 - Next: User review.
+
+## 2027-01-01T20:15:00+03:00 - Release pipeline
+
+- Actions: PyInstaller frozen backend (backend/sync-app-backend.spec, frozen-entry.py), packaged spawn path in the Electron main process, electron-builder config (win nsis/portable, mac dmg/zip, linux AppImage/deb), GitHub Actions release workflow on v* tags, README rewrite with problem statement, screenshots and onboarding.
+- Changes: `backend/sync-app-backend.spec`, `backend/frozen-entry.py`, `backend/pyproject.toml`, `desktop/src/main/index.ts`, `desktop/package.json`, `.github/workflows/release.yml`, `README.md`, `docs/screenshots/`, `desktop/tests/screenshots.cjs`, `.gitignore`.
+- Decisions: Backend ships as a frozen PyInstaller exe under resources/backend so releases need no Python install; macOS builds stay unsigned until a certificate exists.
+- Verification: Windows portable and dir builds launched with the frozen backend; markdownlint clean; full runner green.
+- Blockers: None.
+- Next: Tag v0.1.0 and watch the release workflow.

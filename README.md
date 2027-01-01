@@ -1,78 +1,80 @@
 # Sync App
 
-A desktop application for comparing snapshots and synchronizing folders across multiple PCs, local working folders, backup drives, network locations and cloud-client directories.
+Local-first desktop app for comparing and synchronizing project folders across multiple PCs, local working folders, backup drives, network shares and cloud-client directories.
 
-## Documentation
+## The problem it solves
 
-- [Product requirements](docs/product.md)
-- [Architecture and technical decisions](docs/architecture.md)
-- [Module specifications and individual development logs](docs/modules.md)
-- [Implementation backlog](backlog/README.md)
-- [Project work history](LOG.md)
-- [Agent instructions](AGENTS.md)
+Keeping one project folder honest across several machines (laptop, desktop, backup drive, cloud-client folder) usually forces a bad trade:
 
-## Development
+- **Cloud clients** upload everything blindly — no review, silent conflict resolution, and history you don't control.
+- **One-way backup scripts** overwrite destinations without a plan and without versioning.
 
-The application uses Python, FastAPI, SQLite, Electron, React and TypeScript. The implementation sequence and acceptance criteria are in the backlog.
+Sync App sits between the two:
 
-### Start the desktop app
+- **Hashed snapshots** of every registered folder, stored immutably in a local SQLite database. Scanning and comparing never write to any destination.
+- **Side-by-side comparison** of any two snapshots: new, modified and missing entries in both directions, with counts and filters.
+- **Reviewed copy plans**: update, mirror and versioned backup are previewed as explicit operations before anything is written; a file that changed since review fails instead of overwriting.
+- **Versioned backup** saves previous destination contents before replacement; individual files can be restored later.
+- **Archive export** (zip / rar) of a whole folder or selected entries to a destination outside the ecosystem.
+- **Snapshot manifests** transfer a folder's state between computers without sharing the folders themselves.
 
-From the project directory, with dependencies already installed:
+Everything stays local: metadata, hashes and file versions live beside the application database.
 
-```powershell
-npm --prefix desktop start
-```
+## Screenshots
 
-For a fresh checkout, install Python 3.13 or newer, uv, Node.js 22 or newer and npm, then run:
+| | |
+| --- | --- |
+| ![Welcome](docs/screenshots/00-welcome.png) | ![Locations](docs/screenshots/01-locations.png) |
+| Welcome and project overview | Registered locations with availability and scan state |
+| ![Snapshots](docs/screenshots/02-snapshots.png) | ![Compare](docs/screenshots/03-compare.png) |
+| Immutable snapshots per location | Side-by-side comparison with change categories |
+| ![Export](docs/screenshots/04-export.png) | |
+| Archive export with entry-level selection | |
+
+## Features
+
+- Register local folders, network shares and cloud-client directories as locations.
+- Scan locations into complete or incomplete snapshots (unreadable files are reported, not fatal).
+- Compare any two snapshots; copy, mirror or versioned-backup from the comparison.
+- Saved file versions with restore-as.
+- Zip/rar archive export of folders or selected entries.
+- Manifest export/import to move project state between machines.
+- Dark terminal-styled UI with a frameless window; Windows, macOS and Linux.
+
+## Install
+
+Download from [Releases](../../releases):
+
+- **Windows**: NSIS installer or portable `.exe`.
+- **macOS**: `.dmg` / `.zip`. Builds are not notarized yet — right-click the app and choose *Open* the first time.
+- **Linux**: `.AppImage` or `.deb`.
+
+The application stores its database and file versions in the per-user application data directory; nothing else is touched.
+
+## Run from source
+
+Requires Python 3.13+, Node.js 22+ and [uv](https://docs.astral.sh/uv/):
 
 ```powershell
 uv sync --project backend
-Set-Location desktop
-npm ci
-npm start
+npm ci --prefix desktop
+npm --prefix desktop start
 ```
 
-Electron starts the Python API on an authenticated loopback connection and stores metadata in its local application data directory. Create a project and register folders using the location form or native folder picker.
+Package the desktop app for the current platform with `npx electron-builder` from `desktop/` after building the frozen backend (`uv run --project backend --group packaging pyinstaller backend/sync-app-backend.spec --distpath desktop/resources/backend`). Pushing a `v*` tag builds Windows, macOS and Linux artifacts and publishes them to GitHub Releases via the release workflow.
 
-### Compare folders
-
-1. Select a project and register your working folder and backup or team folder.
-2. Click **Scan** beside each available location. The application hashes files and saves an immutable snapshot in SQLite.
-3. Use **Compare snapshots** to choose any two saved snapshots and click **Compare**.
-4. Review the side-by-side file paths, change categories and search/filter controls. An incomplete snapshot indicates that some observations could not be collected.
-
-### Transfer snapshots between computers
-
-Export a saved snapshot using its download button and save the JSON manifest to a shared folder or transfer it manually. On another PC, select **Import snapshot** in the top bar. The application imports the original project and location identities. Register the local working folder within that imported project, scan it and compare with the imported snapshot.
-
-The manifest contains relative paths, file metadata and content hashes.
-
-### Synchronize folders
-
-1. Compare snapshots of two registered locations that are accessible on the same computer.
-2. Select the **Copy direction** in the synchronization panel.
-3. Use **Preview update** to include all eligible new and modified entries, or check individual entries in the comparison table and use **Preview selected**.
-4. Review the proposed folder creations, copies and destination replacements. Click **Execute copy plan** to approve them.
-5. Review the persisted results and use **Scan destination** to save its updated state. Select the new snapshot for another comparison.
-
-Update and manual synchronization preserve destination-only files. A suggested move copies to the source name and preserves the previous destination name. If a reviewed source or destination changes before transfer, its operation fails and the result explains why. Retry unfinished operations or create a fresh plan from new snapshots.
-
-### Mirror and versioned backup
-
-- **Preview versioned backup** performs the update workflow while saving previous destination file contents before replacement.
-- **Preview mirror** reviews the copies, replacements and destination-only removals needed to match the source. It requires two complete snapshots. Unresolved file/folder type conflicts or case-only path conflicts must be resolved before mirroring.
-- **Saved file versions** lists archived contents with location, original relative path, timestamp and size. Click **Restore as…** to save an intact copy under a new filename.
-
-Mirror and versioned backups keep archived bytes and metadata locally, beside the application SQLite database in its version archive directory. Mirror removes only explicitly listed files and empty folders after checking current source absence and destination contents. If an earlier mirror operation fails, later removals are blocked. Existing file versions are verified before restoration. The archive has no automatic retention policy yet and is independent of the cloud client's upload state.
-
-Two-way synchronization and baseline conflict resolution remain subsequent milestones.
-
-### Verify
-
-From the project root:
+## Verify
 
 ```powershell
 python tools/test_app.py
 ```
 
-Use `python tools/test_app.py --backend-only` for the Python and documentation checks on a machine without a desktop runtime. Tests use isolated temporary folders and databases.
+Backend tests, documentation checks, the desktop production build and the Electron smoke test run in one pass; `--backend-only` skips the desktop runtime.
+
+## Documentation
+
+- [Product requirements](docs/product.md)
+- [Architecture and technical decisions](docs/architecture.md)
+- [Module specifications and development logs](docs/modules.md)
+- [Implementation backlog](backlog/README.md)
+- [Project work history](LOG.md)

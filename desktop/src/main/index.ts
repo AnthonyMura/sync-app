@@ -21,11 +21,14 @@ function backendDir(): string {
 
 async function startBackend(): Promise<void> {
   const dir = backendDir();
-  const python = process.env.SYNC_APP_PYTHON ?? join(
-    dir, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
-  );
-  backend = spawn(python, ["-m", "sync_app.api", "--database",
-    join(app.getPath("userData"), "metadata.sqlite3")], {
+  const database = ["--database", join(app.getPath("userData"), "metadata.sqlite3")];
+  const frozen = join(dir, "sync-app-backend",
+    process.platform === "win32" ? "sync-app-backend.exe" : "sync-app-backend");
+  const usePython = Boolean(process.env.SYNC_APP_PYTHON) || !existsSync(frozen);
+  const command = process.env.SYNC_APP_PYTHON ?? (usePython
+    ? join(dir, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python")
+    : frozen);
+  backend = spawn(command, usePython ? ["-m", "sync_app.api", ...database] : database, {
     cwd: dir,
     env: { ...process.env, SYNC_APP_TOKEN: token },
     stdio: ["ignore", "pipe", "pipe"],

@@ -145,3 +145,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: full runner passed.
 - Blockers: None.
 - Next: None.
+
+## 2027-01-01T20:08:00+03:00 - README screenshots script
+
+- Actions: Added `desktop/tests/screenshots.cjs`, a dual-mode (Node driver / Electron harness) script that seeds a sample project ("Website assets") with two temp folders through the real UI modals, scans both, and captures `docs/screenshots/00-welcome.png`, `01-locations.png`, `02-snapshots.png`, `03-compare.png`, `04-export.png` at 1400x900.
+- Changes: `desktop/tests/screenshots.cjs`, `docs/screenshots/*.png` (5 files).
+- Decisions: Drive the real UI instead of seeding SQLite directly (same readiness wait pattern as the smoke test); click the zen grip so the workspace bar shows in every shot; scroll `.comparison-result` into view so the diff table fits the frame.
+- Verification: All five PNGs are 270-364 KB and visually reviewed; script exits 0 and removes its temp dirs.
+- Blockers: None.
+- Next: Embed the screenshots in the README.
