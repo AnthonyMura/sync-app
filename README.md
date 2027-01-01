@@ -61,7 +61,7 @@ npm ci --prefix desktop
 npm --prefix desktop start
 ```
 
-Package the desktop app for the current platform with `npx electron-builder` from `desktop/` after building the frozen backend (`uv run --project backend --group packaging pyinstaller backend/sync-app-backend.spec --distpath desktop/resources/backend`). Pushing a `v*` tag builds Windows, macOS and Linux artifacts and publishes them to GitHub Releases via the release workflow.
+Package the desktop app for the current platform with `npm run dist:clean` followed by `npx electron-builder` from `desktop/` after building the frozen backend (`uv run --project backend --group packaging pyinstaller backend/sync-app-backend.spec --distpath desktop/resources/backend`). Artifact names carry the `package.json` version, so always clean before rebuilding after a version bump. Pushing a `v*` tag builds Windows, macOS and Linux artifacts and publishes them to GitHub Releases via the release workflow.
 
 ## Verify
 
