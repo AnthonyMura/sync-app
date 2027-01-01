@@ -163,3 +163,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Full runner green; release bumped to 0.1.2.
 - Blockers: None.
 - Next: Tag v0.1.2.
+
+## 2027-01-01T21:44:00+03:00 - Light theme toggle
+
+- Actions: Sidebar footer toggle switches between dark and light themes, persisted via localStorage key `sync-app-theme` and applied as `data-theme` on the document root.
+- Changes: `desktop/src/renderer/styles.css` (`[data-theme="light"]` overrides, `--bg-tail`, `--modal`), `desktop/src/renderer/main.tsx` (toggle button and state).
+- Decisions: Hardcoded dark gradient tail and modal backdrop replaced with theme variables so light mode is fully light.
+- Verification: Both themes verified visually in the dev app via screenshots.
+- Blockers: None.
+- Next: Tag v0.1.3.

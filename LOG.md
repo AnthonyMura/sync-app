@@ -181,3 +181,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: Full runner green.
 - Blockers: None.
 - Next: Tag v0.1.2 and watch the release.
+
+## 2027-01-01T21:44:00+03:00 - Light theme toggle
+
+- Actions: Added a light theme with a sidebar footer toggle persisted in localStorage; fixed hardcoded dark gradient tail and modal background so light mode renders fully light; bumped version to 0.1.3.
+- Changes: `desktop/src/renderer/styles.css`, `desktop/src/renderer/main.tsx`, `desktop/package.json`, `backend/pyproject.toml`.
+- Decisions: Theme via `[data-theme="light"]` variable overrides; new `--bg-tail` and `--modal` variables replace hardcoded dark colors.
+- Verification: Typecheck, full runner and desktop smoke green; light and dark themes verified visually in the running app.
+- Blockers: None.
+- Next: Tag v0.1.3 and watch the release.

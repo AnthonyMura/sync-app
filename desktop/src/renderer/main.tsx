@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowRightLeft, Folder, FolderOpen, Maximize, Minimize, Plus, RefreshCw, Square, Upload, X } from "lucide-react";
+import { ArrowRightLeft, Folder, FolderOpen, Maximize, Minimize, Moon, Plus, RefreshCw, Square, Sun, Upload, X } from "lucide-react";
 import type { Health, Location, LocationInput, Project, Role, SyncBridge } from "../shared/contracts";
 import SnapshotWorkspace from "./SnapshotWorkspace";
 import "./styles.css";
@@ -30,6 +30,12 @@ function App() {
   const [zen, setZen] = useState(true);
   const [maximized, setMaximized] = useState(false);
   const [version, setVersion] = useState("");
+  const [light, setLight] = useState(() => localStorage.getItem("sync-app-theme") === "light");
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = light ? "light" : "dark";
+    localStorage.setItem("sync-app-theme", light ? "light" : "dark");
+  }, [light]);
 
   async function connect(preferredId?: string) {
     setError("");
@@ -165,6 +171,10 @@ function App() {
         <footer>
           <span className={health ? "status-dot connected" : "status-dot"} />
           {health ? health.device.name : "Engine offline"}
+          <button className="icon-btn theme-toggle" title="Switch theme" aria-label="Switch theme"
+            onClick={() => setLight((previous) => !previous)}>
+            {light ? <Moon size={15} /> : <Sun size={15} />}
+          </button>
           <span className="version">v{version}</span>
         </footer>
       </aside>
