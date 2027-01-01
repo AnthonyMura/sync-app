@@ -154,3 +154,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: Local `electron-builder --win --publish never` built NSIS and portable targets; CI failures were missing homepage (Linux), null publish provider (Windows), 256px icon (macOS).
 - Blockers: None.
 - Next: Retag v0.1.0 and watch the workflow.
+
+## 2027-01-01T20:48:00+03:00 - Linux release scope
+
+- Actions: Reduced Linux release targets to the Ubuntu .deb only; removed AppImage from the workflow artifact patterns and the README.
+- Changes: `desktop/package.json`, `.github/workflows/release.yml`, `README.md`.
+- Decisions: User asked for Ubuntu-only Linux packaging; .deb is the Ubuntu package format.
+- Verification: v0.1.0 release published; retag rebuild in progress.
+- Blockers: None.
+- Next: Remove the stale AppImage asset from the release after the rebuild.
