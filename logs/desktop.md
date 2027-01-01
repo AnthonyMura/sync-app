@@ -76,7 +76,7 @@ Specification: [module contract](../docs/modules/desktop.md).
 
 ## 2027-01-01T19:32:00+03:00 - Sunset palette, deeper glass, zen grip, grouped snapshots
 
-- Actions: Reworked the renderer theme into a sunset palette (twilight plum base, peach-orange accent, pink and sky-blue glows) with more translucent, blurred surfaces; sorted the snapshot history newest-first and grouped it by location with group headers; added a zen-mode grip button to reveal the top bar; generated and applied a synthwave-sunset window icon (`tools/make_icon.py` → `desktop/build/icon.png` and `icon.ico`); hid the default application menu; added ASCII decorations to the welcome and empty-snapshot states.
+- Actions: Reworked the renderer theme into a sunset palette (twilight plum base, peach-orange accent, pink and sky-blue glows) with more translucent, blurred surfaces; sorted the snapshot history newest-first and grouped it by location with group headers; added a zen-mode grip button to reveal the top bar; generated and applied a synthwave-sunset window icon (`tools/make_icon.py` â†’ `desktop/build/icon.png` and `icon.ico`); hid the default application menu; added ASCII decorations to the welcome and empty-snapshot states.
 - Changes: `desktop/src/renderer/styles.css`, `desktop/src/renderer/main.tsx`, `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/src/main/index.ts`, `tools/make_icon.py`, `desktop/build/`.
 - Decisions: Orange is the primary accent with pink/sky as supporting glows per the user's sunset preference; glass depth comes from lower surface opacity plus backdrop blur over a gradient sky background; the zen grip is a small fixed glass handle at the top edge; the icon is generated with the Python stdlib only to avoid new dependencies.
 - Verification: Full runner passed: 38 backend tests, documentation validator, TypeScript/Vite production build and Electron smoke covering selective copy, update, versioned backup, mirror, restoration, export/import and cancellation.
@@ -141,6 +141,7 @@ Specification: [module contract](../docs/modules/desktop.md).
 
 - Actions: Export scope and entry-kind controls are now square segmented buttons matching the app theme; entry checklist gained kind (all/folders/files), extension and path filters plus chunked rendering with Show more; backend entries cap raised to 50000.
 - Changes: `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/src/renderer/styles.css`, `backend/src/sync_app/api/__init__.py`.
+- Decisions: Native round radios replaced by segmented buttons; entries cap raised to 50000.
 - Verification: full runner passed.
 - Blockers: None.
 - Next: None.

@@ -132,6 +132,7 @@ Module-specific implementation histories are routed through the [module index](d
 
 - Actions: Themed segmented scope/kind controls, extension+kind+path filters, chunked checklist, entries cap raised to 50000 so the truncation warning is a last resort.
 - Changes: `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/src/renderer/styles.css`, `backend/src/sync_app/api/__init__.py`, `logs/`.
+- Decisions: Segmented buttons keep the theme square; cap raised so truncation is a last resort.
 - Verification: full runner passed.
 - Blockers: None.
 - Next: User review.
