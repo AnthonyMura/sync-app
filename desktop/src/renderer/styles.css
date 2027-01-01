@@ -228,6 +228,46 @@ main {
   margin-bottom: -64px;
 }
 
+/* The frameless window uses the top bar as its title bar: drag anywhere on it,
+   except on interactive controls. */
+
+.topbar {
+  -webkit-app-region: drag;
+}
+
+.topbar button, .topbar input, .topbar select {
+  -webkit-app-region: no-drag;
+}
+
+.window-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 10px;
+}
+
+.win-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  transition: background .15s ease, color .15s ease;
+}
+
+.win-btn:hover {
+  background: var(--glass-strong);
+  color: var(--text);
+}
+
+.win-btn.close:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
 .crumb {
   color: var(--faint);
   margin: 0 7px;

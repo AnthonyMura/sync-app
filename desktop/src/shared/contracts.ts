@@ -121,6 +121,8 @@ export interface FileVersion {
   action: SyncOperation["action"];
 }
 
+export type WindowAction = "minimize" | "toggle-maximize" | "close";
+
 export interface SyncBridge {
   health(): Promise<Health>;
   projects(): Promise<Project[]>;
@@ -143,4 +145,7 @@ export interface SyncBridge {
   cancelPlan(projectId: string, planId: string): Promise<SyncPlan>;
   versions(projectId: string): Promise<FileVersion[]>;
   restoreVersion(projectId: string, versionId: string, originalPath: string): Promise<boolean>;
+  windowControl(action: WindowAction): Promise<void>;
+  windowState(): Promise<{ maximized: boolean }>;
+  onWindowState(callback: (state: { maximized: boolean }) => void): () => void;
 }

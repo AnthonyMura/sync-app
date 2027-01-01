@@ -158,12 +158,26 @@ function registerHandlers() {
     const result = await dialog.showOpenDialog(window, { properties: ["openDirectory"] });
     return result.canceled ? null : result.filePaths[0];
   });
+  ipcMain.handle("window:control", (event, action: string) => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window) return;
+    if (action === "minimize") window.minimize();
+    else if (action === "toggle-maximize") {
+      if (window.isMaximized()) window.unmaximize();
+      else window.maximize();
+    } else if (action === "close") window.close();
+  });
+  ipcMain.handle("window:state", (event) => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    return { maximized: window?.isMaximized() ?? false };
+  });
 }
 
 function createWindow() {
   const window = new BrowserWindow({
     width: 1200, height: 800, minWidth: 850, minHeight: 600,
     icon: join(app.getAppPath(), "build", "icon.png"),
+    frame: false,
     show: false,
     backgroundColor: "#150f1c",
     webPreferences: {
@@ -173,6 +187,9 @@ function createWindow() {
       sandbox: true,
     },
   });
+  const sendWindowState = () => window.webContents.send("window:state", { maximized: window.isMaximized() });
+  window.on("maximize", sendWindowState);
+  window.on("unmaximize", sendWindowState);
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event) => event.preventDefault());
   window.once("ready-to-show", () => window.show());

@@ -82,3 +82,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Full runner passed: 38 backend tests, documentation validator, TypeScript/Vite production build and Electron smoke covering selective copy, update, versioned backup, mirror, restoration, export/import and cancellation.
 - Blockers: None.
 - Next: User review of the sunset visual direction; Windows packaging remains pending.
+
+## 2027-01-01T19:36:00+03:00 - Frameless window with custom folding title bar
+
+- Actions: Removed the official Windows title bar (`frame: false`) and built a custom one inside the existing top bar: minimize, maximize/restore and close buttons, drag-anywhere region, double-click to maximize, and the maximize/restore icon following the live window state pushed from the main process. The bar keeps its zen auto-hide, so it folds away while no cursor hovers the top edge.
+- Changes: `desktop/src/shared/contracts.ts`, `desktop/src/main/index.ts`, `desktop/src/preload/index.ts`, `desktop/src/renderer/main.tsx`, `desktop/src/renderer/styles.css`, `docs/modules/desktop.md`.
+- Decisions: Reuse the top bar as the title bar instead of adding a second chrome layer; window controls are regular buttons with `-webkit-app-region: no-drag` inside a drag region; state sync uses a `window:state` IPC event sent on maximize/unmaximize plus an initial `window:state` invoke on subscription.
+- Verification: Full runner passed: 38 backend tests, documentation validator, TypeScript/Vite production build and Electron smoke covering selective copy, update, versioned backup, mirror, restoration, export/import and cancellation.
+- Blockers: None.
+- Next: User review of the frameless chrome; Windows packaging remains pending.

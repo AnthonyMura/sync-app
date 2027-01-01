@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowRightLeft, Folder, FolderOpen, Plus, RefreshCw, Upload, X } from "lucide-react";
+import { ArrowRightLeft, Folder, FolderOpen, Maximize, Minimize, Plus, RefreshCw, Square, Upload, X } from "lucide-react";
 import type { Health, Location, LocationInput, Project, Role, SyncBridge } from "../shared/contracts";
 import SnapshotWorkspace from "./SnapshotWorkspace";
 import "./styles.css";
@@ -28,6 +28,7 @@ function App() {
   const [role, setRole] = useState<Role>("working");
   const [busy, setBusy] = useState(false);
   const [zen, setZen] = useState(true);
+  const [maximized, setMaximized] = useState(false);
 
   async function connect(preferredId?: string) {
     setError("");
@@ -48,6 +49,7 @@ function App() {
   }
 
   useEffect(() => { void connect(); }, []);
+  useEffect(() => window.sync.onWindowState((state) => setMaximized(state.maximized)), []);
   useEffect(() => {
     let active = true;
     setLocations([]);
@@ -165,7 +167,8 @@ function App() {
       </aside>
 
       <main>
-        <header className={"topbar" + (zen ? " hidden" : "")}>
+        <header className={"topbar" + (zen ? " hidden" : "")}
+          onDoubleClick={() => void window.sync.windowControl("toggle-maximize")}>
           <span>Workspace <span className="crumb">/</span> {project?.name ?? "Projects"}</span>
           <div className="topbar-actions">
             <button className="subtle" onClick={() => void importSnapshot()} disabled={!health}>
@@ -174,6 +177,21 @@ function App() {
             <button className="subtle" onClick={() => void connect()}>
               <RefreshCw size={15} /> Refresh
             </button>
+            <div className="window-controls">
+              <button className="win-btn" aria-label="Minimize window" title="Minimize"
+                onClick={() => void window.sync.windowControl("minimize")}>
+                <Minimize size={15} />
+              </button>
+              <button className="win-btn" aria-label={maximized ? "Restore window" : "Maximize window"}
+                title={maximized ? "Restore" : "Maximize"}
+                onClick={() => void window.sync.windowControl("toggle-maximize")}>
+                {maximized ? <Square size={13} /> : <Maximize size={14} />}
+              </button>
+              <button className="win-btn close" aria-label="Close window" title="Close"
+                onClick={() => void window.sync.windowControl("close")}>
+                <X size={16} />
+              </button>
+            </div>
           </div>
         </header>
         <section className="content">

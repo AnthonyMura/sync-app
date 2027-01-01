@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 import type { SyncBridge } from "../shared/contracts";
 
 const bridge: SyncBridge = {
@@ -24,6 +24,14 @@ const bridge: SyncBridge = {
   versions: (projectId) => ipcRenderer.invoke("sync:versions", projectId),
   restoreVersion: (projectId, versionId, originalPath) =>
     ipcRenderer.invoke("sync:restore-version", projectId, versionId, originalPath),
+  windowControl: (action) => ipcRenderer.invoke("window:control", action),
+  windowState: () => ipcRenderer.invoke("window:state"),
+  onWindowState: (callback) => {
+    const listener = (_event: IpcRendererEvent, state: { maximized: boolean }) => callback(state);
+    ipcRenderer.on("window:state", listener);
+    void ipcRenderer.invoke("window:state").then(callback);
+    return () => ipcRenderer.removeListener("window:state", listener);
+  },
 };
 
 contextBridge.exposeInMainWorld("sync", bridge);

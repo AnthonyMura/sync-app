@@ -100,3 +100,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: Full runner passed: 38 backend tests, documentation validator, production build and Electron smoke.
 - Blockers: None.
 - Next: User review of the visual direction; Windows packaging and Stage 4 two-way sync remain pending.
+
+## 2027-01-01T19:36:00+03:00 - Frameless window with custom folding title bar
+
+- Actions: Removed the official Windows title bar and moved chrome into the app: `frame: false`, custom minimize/maximize/close buttons, drag-anywhere top bar, double-click to maximize, live maximize-state sync pushed over IPC. The bar keeps zen auto-hide so it folds while no cursor hovers the top edge.
+- Changes: `desktop/src/shared/contracts.ts`, `desktop/src/main/index.ts`, `desktop/src/preload/index.ts`, `desktop/src/renderer/main.tsx`, `desktop/src/renderer/styles.css`, `docs/modules/desktop.md`, `logs/`.
+- Decisions: Reuse the existing top bar as the title bar instead of a second chrome layer; controls are no-drag buttons inside a drag region; maximize state arrives via a `window:state` IPC event plus an initial invoke on subscription.
+- Verification: Full runner passed: 38 backend tests, documentation validator, production build and Electron smoke.
+- Blockers: None.
+- Next: User review of the frameless chrome; Windows packaging and Stage 4 two-way sync remain pending.
