@@ -282,15 +282,15 @@ main {
 .window-controls {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   margin-left: 10px;
 }
 
 .win-btn {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 30px;
+  width: 44px;
+  height: 36px;
   border: 0;
   border-radius: 0;
   background: transparent;
