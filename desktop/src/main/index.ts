@@ -1,10 +1,10 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from "electron";
 import { spawn, ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join, parse } from "node:path";
 import { createInterface } from "node:readline";
-import type { LocationInput, PlanInput } from "../shared/contracts";
+import type { ArchiveInput, LocationInput, PlanInput } from "../shared/contracts";
 
 let backend: ChildProcess | undefined;
 let port: number | undefined;
@@ -171,6 +171,17 @@ function registerHandlers() {
     const window = BrowserWindow.fromWebContents(event.sender);
     return { maximized: window?.isMaximized() ?? false };
   });
+  ipcMain.handle("sync:archive-formats", () => request("/archive-formats"));
+  ipcMain.handle("sync:location-entries", (_event, projectId: string, locationId: string) =>
+    request(`/projects/${encodeURIComponent(projectId)}/locations/${encodeURIComponent(locationId)}/entries`,
+      undefined, 30000));
+  ipcMain.handle("sync:start-archive", (_event, projectId: string, input: ArchiveInput) =>
+    request(`/projects/${encodeURIComponent(projectId)}/archives`, input));
+  ipcMain.handle("sync:archive-job", (_event, jobId: string) =>
+    request(`/archive-jobs/${encodeURIComponent(jobId)}`));
+  ipcMain.handle("sync:cancel-archive", (_event, jobId: string) =>
+    request(`/archive-jobs/${encodeURIComponent(jobId)}/cancel`, {}));
+  ipcMain.handle("shell:reveal", (_event, path: string) => shell.openPath(path));
 }
 
 function createWindow() {

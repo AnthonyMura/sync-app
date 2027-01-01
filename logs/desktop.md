@@ -127,3 +127,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Full runner passed: 38 backend tests, docs validator, production build and Electron smoke.
 - Blockers: None.
 - Next: User review of the terminal direction.
+
+## 2027-01-01T19:56:00+03:00 - Export tab
+
+- Actions: Added an Export tab that zips or rars a location folder (everything or selected entries from a filterable checklist) into a user-chosen destination, with job progress polling, cancel and an Open folder button.
+- Changes: `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/src/renderer/styles.css`, `desktop/src/shared/contracts.ts`, `desktop/src/preload/index.ts`, `desktop/src/main/index.ts`.
+- Decisions: Formats come from GET /archive-formats; the preload unwraps the formats envelope; reveal uses shell.openPath.
+- Verification: Production build and Electron smoke passed; fixed a render crash caused by the un-unwrapped formats response.
+- Blockers: None.
+- Next: User review of the Export tab.

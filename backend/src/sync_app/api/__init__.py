@@ -7,6 +7,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
 from sync_app.models import LocationRole, SyncMode
+from sync_app.api.archive_jobs import ArchiveJobs, archive_formats
 from sync_app.api.scan_jobs import ScanJobs
 from sync_app.diff import compare_snapshots
 from sync_app.executor import SyncExecutor, restore_version_copy
@@ -37,6 +38,13 @@ class ManifestPath(BaseModel):
     path: str
 
 
+class ArchiveInput(BaseModel):
+    location_id: str
+    format: str = "zip"
+    include: list[str] | None = None
+    destination: str
+
+
 class PlanInput(BaseModel):
     source_snapshot_id: str
     destination_snapshot_id: str
@@ -52,6 +60,7 @@ def create_app(database_path: Path, token: str, *, recover_interrupted: bool = F
     snapshots = SnapshotRepository(database)
     exchange = SnapshotExchange(snapshots)
     jobs = ScanJobs(snapshots)
+    archives = ArchiveJobs()
     history = SyncHistory(database)
     executor = SyncExecutor(history)
     coordinator = Lock()
@@ -136,6 +145,65 @@ def create_app(database_path: Path, token: str, *, recover_interrupted: bool = F
             return jobs.cancel(job_id)
         except KeyError as error:
             raise HTTPException(status_code=404, detail="Scan job not found") from error
+
+    @app.get("/archive-formats")
+    def archive_format_list():
+        return {"formats": archive_formats()}
+
+    @app.post("/projects/{project_id}/archives", status_code=202)
+    def start_archive(project_id: str, payload: ArchiveInput, background_tasks: BackgroundTasks):
+        try:
+            location = catalog.get_location(project_id, payload.location_id)
+            resolved = Path(payload.destination).resolve()
+            if not resolved.is_dir():
+                raise ValueError("Destination folder does not exist")
+            for root in catalog.list_roots():
+                try:
+                    root_path = Path(root).resolve()
+                except OSError:
+                    continue
+                if resolved == root_path or root_path in resolved.parents:
+                    raise ValueError("Export destination must not be inside a registered folder")
+            job = archives.create(location, payload.format, payload.include, resolved)
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail="Location not found") from error
+        except (ValueError, OSError) as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+        background_tasks.add_task(archives.run, job["id"])
+        return job
+
+    @app.get("/archive-jobs/{job_id}")
+    def archive_status(job_id: str):
+        try:
+            return archives.status(job_id)
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail="Archive job not found") from error
+
+    @app.post("/archive-jobs/{job_id}/cancel")
+    def cancel_archive(job_id: str):
+        try:
+            return archives.cancel(job_id)
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail="Archive job not found") from error
+
+    @app.get("/projects/{project_id}/locations/{location_id}/entries")
+    def location_entries(project_id: str, location_id: str):
+        try:
+            location = catalog.get_location(project_id, location_id)
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail="Location not found") from error
+        root = Path(location.root)
+        entries: list[dict] = []
+        truncated = False
+        if root.is_dir():
+            for path, dirs, files in root.walk(on_error=lambda error: None):
+                for name in sorted(dirs) + sorted(files):
+                    entries.append({"path": (path / name).relative_to(root).as_posix(),
+                                    "kind": "directory" if name in dirs else "file"})
+                if len(entries) >= 2000:
+                    truncated = True
+                    break
+        return {"entries": entries, "truncated": truncated}
 
     @app.post("/projects/{project_id}/compare")
     def compare(project_id: str, payload: CompareInput):

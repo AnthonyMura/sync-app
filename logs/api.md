@@ -64,3 +64,12 @@ Specification: [module contract](../docs/modules/api.md).
 - Verification: New API containment test passed; documentation validator passed after wording fixes (endpoints report pollable progress, not events).
 - Blockers: None.
 - Next: None.
+
+## 2027-01-01T19:55:00+03:00 - Archive export endpoints
+
+- Actions: Added in-memory archive jobs (zip via zipfile, rar via WinRAR Rar.exe) with create/status/cancel/run, plus GET /archive-formats, POST /projects/{id}/archives, GET /archive-jobs/{id}, POST /archive-jobs/{id}/cancel and a lightweight GET /projects/{id}/locations/{id}/entries listing capped at 2000 entries.
+- Changes: `backend/src/sync_app/api/archive_jobs.py`, `backend/src/sync_app/api/__init__.py`, `backend/tests/test_api.py`.
+- Decisions: Export destinations must not sit inside registered folders; rar is offered only when Rar.exe exists; the include list holds relative paths (null means everything); unreadable files are skipped and counted.
+- Verification: 39 backend tests pass, including whole-folder and selected-path zips and containment rejection.
+- Blockers: None.
+- Next: None.

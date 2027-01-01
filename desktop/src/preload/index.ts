@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
-import type { SyncBridge } from "../shared/contracts";
+import type { ArchiveFormat, SyncBridge } from "../shared/contracts";
 
 const bridge: SyncBridge = {
   health: () => ipcRenderer.invoke("sync:health"),
@@ -32,6 +32,14 @@ const bridge: SyncBridge = {
     void ipcRenderer.invoke("window:state").then(callback);
     return () => ipcRenderer.removeListener("window:state", listener);
   },
+  archiveFormats: () => ipcRenderer.invoke("sync:archive-formats")
+    .then((result: { formats: ArchiveFormat[] }) => result.formats),
+  locationEntries: (projectId, locationId) =>
+    ipcRenderer.invoke("sync:location-entries", projectId, locationId),
+  startArchive: (projectId, input) => ipcRenderer.invoke("sync:start-archive", projectId, input),
+  archiveJob: (id) => ipcRenderer.invoke("sync:archive-job", id),
+  cancelArchive: (id) => ipcRenderer.invoke("sync:cancel-archive", id),
+  revealPath: (path) => ipcRenderer.invoke("shell:reveal", path),
 };
 
 contextBridge.exposeInMainWorld("sync", bridge);

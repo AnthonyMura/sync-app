@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRightLeft, Cloud, Download, FolderOpen, HardDrive, Monitor, ScanLine, X } from "lucide-react";
+import { ArrowRightLeft, Cloud, Download, File, Folder, FolderOpen, HardDrive, Monitor, ScanLine, X } from "lucide-react";
 import type {
-  Comparison, DifferenceStatus, FileObservation, Location, ScanJob, SnapshotSummary,
+  ArchiveFormat, ArchiveJob, Comparison, DifferenceStatus, FileObservation, Location,
+  LocationEntry, ScanJob, SnapshotSummary,
 } from "../shared/contracts";
 import SyncPlanPanel, { copyablePath, type Direction } from "./SyncPlanPanel";
 
@@ -50,7 +51,7 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
   const [direction, setDirection] = useState<Direction>("left_to_right");
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
   const [syncRunning, setSyncRunning] = useState(false);
-  const [tab, setTab] = useState<"locations" | "snapshots" | "compare">("locations");
+  const [tab, setTab] = useState<"locations" | "snapshots" | "compare" | "export">("locations");
 
   function locationName(id: string) {
     return locations.find(location => location.id === id)?.name ?? "Unknown location";
@@ -193,7 +194,7 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
       {error && <div role="alert" className="error">{error}</div>}
       {notice && <div role="status" className="notice">{notice}<button className="icon-btn" aria-label="Dismiss message" onClick={() => setNotice("")}><X size={15}/></button></div>}
       <nav className="tabs" aria-label="Workflow">
-        {([["locations", "Locations"], ["snapshots", "Snapshots"], ["compare", "Compare & sync"]] as const).map(([id, label]) => (
+        {([["locations", "Locations"], ["snapshots", "Snapshots"], ["compare", "Compare & sync"], ["export", "Export"]] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "tab active" : "tab"}
             onClick={() => setTab(id)}>{label}</button>
         ))}
@@ -349,6 +350,166 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
           </div>
         )}
       </section>
+      <section className="tab-panel" hidden={tab !== "export"}>
+        <ExportPanel projectId={projectId} locations={locations} connected={connected}
+          notify={setNotice} fail={setError}/>
+      </section>
+    </div>
+  );
+}
+
+interface ExportProps {
+  projectId: string;
+  locations: Location[];
+  connected: boolean;
+  notify(message: string): void;
+  fail(message: string): void;
+}
+
+function ExportPanel({ projectId, locations, connected, notify, fail }: ExportProps) {
+  const available = locations.filter(location => location.availability === "available");
+  const [locationId, setLocationId] = useState("");
+  const [formats, setFormats] = useState<ArchiveFormat[]>([]);
+  const [format, setFormat] = useState("zip");
+  const [scope, setScope] = useState<"all" | "selected">("all");
+  const [entries, setEntries] = useState<LocationEntry[]>([]);
+  const [truncated, setTruncated] = useState(false);
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [destination, setDestination] = useState("");
+  const [job, setJob] = useState<ArchiveJob>();
+  const [starting, setStarting] = useState(false);
+  const active = job !== undefined && ["queued", "running"].includes(job.status);
+
+  useEffect(() => {
+    let alive = true;
+    window.sync.archiveFormats().then(result => { if (alive) setFormats(result); })
+      .catch(cause => fail(String(cause)));
+    return () => { alive = false; };
+  }, [projectId]);
+
+  useEffect(() => {
+    if (!locationId) { setEntries([]); setTruncated(false); return; }
+    let alive = true;
+    window.sync.locationEntries(projectId, locationId)
+      .then(result => { if (alive) { setEntries(result.entries); setTruncated(result.truncated); } })
+      .catch(cause => fail(String(cause)));
+    return () => { alive = false; };
+  }, [projectId, locationId]);
+
+  useEffect(() => {
+    if (!active || !job) return;
+    const jobId = job.id;
+    const timer = setInterval(() => {
+      window.sync.archiveJob(jobId).then(updated => {
+        setJob(updated);
+        if (["queued", "running"].includes(updated.status)) return;
+        if (updated.status === "completed") notify(`Archive saved: ${updated.archive}`);
+        else if (updated.status === "cancelled") notify("Archive cancelled.");
+        else if (updated.status === "failed") fail(updated.error ?? "Archive failed");
+      }).catch(cause => fail(String(cause)));
+    }, 700);
+    return () => clearInterval(timer);
+  }, [job?.id, active]);
+
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return entries.filter(entry => !needle || entry.path.toLowerCase().includes(needle));
+  }, [entries, query]);
+
+  function toggleEntry(path: string) {
+    setPicked(previous => previous.includes(path) ? previous.filter(item => item !== path) : [...previous, path]);
+  }
+
+  async function chooseDestination() {
+    try {
+      const folder = await window.sync.pickFolder();
+      if (folder) setDestination(folder);
+    } catch (cause) { fail(String(cause)); }
+  }
+
+  async function createArchive() {
+    setStarting(true);
+    fail("");
+    notify("");
+    try {
+      setJob(await window.sync.startArchive(projectId, {
+        location_id: locationId, format, destination,
+        include: scope === "selected" ? picked : undefined,
+      }));
+    } catch (cause) { fail(String(cause)); }
+    finally { setStarting(false); }
+  }
+
+  return (
+    <div className="surface export-controls">
+      <div className="section-title"><h2>Export archive</h2><span>zip / rar</span></div>
+      <div className="export-row">
+        <label>Location
+          <select aria-label="Export location" value={locationId} disabled={!available.length || active}
+            onChange={event => { setLocationId(event.target.value); setPicked([]); setQuery(""); }}>
+            <option value="">Select a folder</option>
+            {available.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
+          </select>
+        </label>
+        <label>Format
+          <select aria-label="Archive format" value={format} disabled={active} onChange={event => setFormat(event.target.value)}>
+            {formats.map(item => (
+              <option key={item.format} value={item.format} disabled={!item.available} title={item.detail}>{item.format}</option>
+            ))}
+          </select>
+        </label>
+        <label>Destination
+          <span className="destination-line">
+            <button className="subtle" disabled={active} onClick={() => void chooseDestination()}>Choose folder…</button>
+            <span className="archive-path" title={destination}>{destination || "not chosen"}</span>
+          </span>
+        </label>
+      </div>
+      <div className="export-row scope-row" role="radiogroup" aria-label="Export scope">
+        <label className="scope-option">
+          <input type="radio" name="export-scope" checked={scope === "all"} disabled={active} onChange={() => setScope("all")}/>
+          Everything
+        </label>
+        <label className="scope-option">
+          <input type="radio" name="export-scope" checked={scope === "selected"} disabled={active} onChange={() => setScope("selected")}/>
+          Selected entries
+        </label>
+      </div>
+      {scope === "selected" && (
+        <>
+          <input aria-label="Filter entries" placeholder="Filter paths…" value={query} onChange={event => setQuery(event.target.value)}/>
+          <div className="entry-checklist">
+            {visible.map(entry => (
+              <label className="entry-row" key={entry.path}>
+                <input type="checkbox" checked={picked.includes(entry.path)} disabled={active} onChange={() => toggleEntry(entry.path)}/>
+                {entry.kind === "directory" ? <Folder size={13}/> : <File size={13}/>}
+                <span title={entry.path}>{entry.path}</span>
+              </label>
+            ))}
+            {!visible.length && <span className="no-results">No entries match.</span>}
+          </div>
+          {truncated && <div className="warning">Too many entries — the list is capped at 2000. Use the filter to narrow it.</div>}
+          <span className="export-hint">{picked.length} selected · folders include everything inside them</span>
+        </>
+      )}
+      <div className="export-row">
+        <button className="primary" disabled={!connected || !locationId || !destination || active || starting || (scope === "selected" && !picked.length)}
+          onClick={() => void createArchive()}>{starting ? "Starting…" : "Create archive"}</button>
+        {active && job && (
+          <span className="archive-progress">
+            <span>{job.status === "queued" ? "Queued…" : `${job.archived} files archived`}</span>
+            <button className="icon-btn" aria-label="Cancel archive" onClick={() => void window.sync.cancelArchive(job.id).catch(cause => fail(String(cause)))}><X size={16}/></button>
+          </span>
+        )}
+        {job?.status === "completed" && job.archive && (
+          <span className="archive-progress">
+            <span className="archive-path">{job.archive}</span>
+            <button className="subtle" onClick={() => void window.sync.revealPath(job.archive!).catch(cause => fail(String(cause)))}>Open folder</button>
+          </span>
+        )}
+        {job?.status === "failed" && <span className="issue">{job.error}</span>}
+      </div>
     </div>
   );
 }

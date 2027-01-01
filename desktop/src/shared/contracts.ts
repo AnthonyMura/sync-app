@@ -124,6 +124,35 @@ export interface FileVersion {
 
 export type WindowAction = "minimize" | "toggle-maximize" | "close";
 
+export interface ArchiveFormat {
+  format: string;
+  available: boolean;
+  detail: string;
+}
+
+export interface ArchiveJob {
+  id: string;
+  location_id: string;
+  format: string;
+  status: "queued" | "running" | "completed" | "cancelled" | "failed";
+  archived: number;
+  skipped: number;
+  archive: string | null;
+  error: string | null;
+}
+
+export interface ArchiveInput {
+  location_id: string;
+  format: string;
+  include?: string[];
+  destination: string;
+}
+
+export interface LocationEntry {
+  path: string;
+  kind: "file" | "directory";
+}
+
 export interface SyncBridge {
   health(): Promise<Health>;
   projects(): Promise<Project[]>;
@@ -149,4 +178,10 @@ export interface SyncBridge {
   windowControl(action: WindowAction): Promise<void>;
   windowState(): Promise<{ maximized: boolean }>;
   onWindowState(callback: (state: { maximized: boolean }) => void): () => void;
+  archiveFormats(): Promise<ArchiveFormat[]>;
+  locationEntries(projectId: string, locationId: string): Promise<{ entries: LocationEntry[]; truncated: boolean }>;
+  startArchive(projectId: string, input: ArchiveInput): Promise<ArchiveJob>;
+  archiveJob(jobId: string): Promise<ArchiveJob>;
+  cancelArchive(jobId: string): Promise<ArchiveJob>;
+  revealPath(path: string): Promise<string>;
 }

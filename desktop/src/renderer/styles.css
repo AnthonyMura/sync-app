@@ -1240,3 +1240,18 @@ h2 {
   opacity: .85;
   text-shadow: 0 0 14px rgba(255, 158, 94, .35);
 }
+
+.export-controls { display: grid; gap: 12px; padding: 14px 16px; }
+.export-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.export-row label { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
+.destination-line { display: flex; gap: 8px; align-items: center; }
+.scope-row { gap: 16px; }
+.scope-option { display: flex; gap: 6px; align-items: center; color: var(--text); font-size: 12px; }
+.scope-option input { accent-color: var(--accent); }
+.entry-checklist { max-height: 260px; overflow: auto; display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--line-soft); background: var(--bg-deep); }
+.entry-row { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.entry-row input { accent-color: var(--accent); }
+.entry-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.archive-path { font-size: 11px; color: var(--muted); word-break: break-all; }
+.archive-progress { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.export-hint { font-size: 11px; color: var(--faint); }
