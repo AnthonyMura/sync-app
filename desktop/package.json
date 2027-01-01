@@ -18,23 +18,29 @@
     "test:smoke": "npm run build && node tests/run-smoke.cjs"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
+    "lucide-react": "^0.468.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "lucide-react": "^0.468.0"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.7.0",
     "electron": "^39.0.0",
     "electron-builder": "^26.0.0",
     "typescript": "^5.8.0",
-    "vite": "^7.0.0",
-    "@vitejs/plugin-react": "^4.7.0"
+    "vite": "^7.0.0"
   },
   "build": {
     "appId": "dev.syncapp.desktop",
     "productName": "Sync App",
+    "publish": {
+      "provider": "github",
+      "owner": "AnthonyMura",
+      "repo": "sync-app"
+    },
     "directories": {
       "output": "release"
     },

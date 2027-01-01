@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from "electron";
+import { autoUpdater } from "electron-updater";
 import { spawn, ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -219,6 +220,13 @@ app.whenReady().then(async () => {
     console.error(error);
   }
   createWindow();
+  if (app.isPackaged) {
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
+    const check = () => autoUpdater.checkForUpdatesAndNotify().catch((error: unknown) => console.error("update check failed", error));
+    void check();
+    setInterval(check, 4 * 60 * 60 * 1000);
+  }
 });
 app.on("window-all-closed", () => app.quit());
 app.on("before-quit", () => backend?.kill());

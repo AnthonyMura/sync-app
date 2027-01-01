@@ -163,3 +163,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: v0.1.0 release published; retag rebuild in progress.
 - Blockers: None.
 - Next: Remove the stale AppImage asset from the release after the rebuild.
+
+## 2027-01-01T20:58:00+03:00 - Auto-update
+
+- Actions: Added electron-updater with GitHub Releases feed; packaged builds check for updates on launch and every 4 hours, download in background and install on quit; CI uploads latest.yml and blockmap.
+- Changes: `desktop/src/main/index.ts`, `desktop/package.json`, `.github/workflows/release.yml`.
+- Decisions: Updates replace the installed NSIS app in place; portable builds skip updater logic (app.isPackaged guard only disables dev runs, portable has no updater support by design).
+- Verification: typecheck, full runner and desktop smoke green.
+- Blockers: None.
+- Next: Retag v0.1.0 so the release carries the update feed.
