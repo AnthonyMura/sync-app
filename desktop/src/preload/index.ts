@@ -3,6 +3,7 @@ import type { ArchiveFormat, SyncBridge } from "../shared/contracts";
 
 const bridge: SyncBridge = {
   health: () => ipcRenderer.invoke("sync:health"),
+  version: () => ipcRenderer.invoke("app:version"),
   projects: () => ipcRenderer.invoke("sync:projects"),
   createProject: (name) => ipcRenderer.invoke("sync:create-project", name),
   locations: (id) => ipcRenderer.invoke("sync:locations", id),

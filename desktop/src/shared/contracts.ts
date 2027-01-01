@@ -155,6 +155,7 @@ export interface LocationEntry {
 
 export interface SyncBridge {
   health(): Promise<Health>;
+  version(): Promise<string>;
   projects(): Promise<Project[]>;
   createProject(name: string): Promise<Project>;
   locations(projectId: string): Promise<Location[]>;

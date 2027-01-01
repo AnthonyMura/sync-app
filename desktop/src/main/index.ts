@@ -91,6 +91,7 @@ async function request(path: string, body?: unknown, timeout = 10000): Promise<u
 }
 
 function registerHandlers() {
+  ipcMain.handle("app:version", () => app.getVersion());
   ipcMain.handle("sync:health", () => request("/health"));
   ipcMain.handle("sync:projects", () => request("/projects"));
   ipcMain.handle("sync:create-project", (_event, name: string) => request("/projects", { name }));

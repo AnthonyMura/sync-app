@@ -154,3 +154,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: All five PNGs are 270-364 KB and visually reviewed; script exits 0 and removes its temp dirs.
 - Blockers: None.
 - Next: Embed the screenshots in the README.
+
+## 2027-01-01T21:20:00+03:00 - Version in sidebar footer
+
+- Actions: Sidebar footer now shows the app version at the right edge via a new `app:version` IPC handler and `SyncBridge.version()`.
+- Changes: `desktop/src/main/index.ts`, `desktop/src/preload/index.ts`, `desktop/src/shared/contracts.ts`, `desktop/src/renderer/main.tsx`, `desktop/src/renderer/styles.css`.
+- Decisions: Version read from `app.getVersion()` so packaged and dev builds show their real version.
+- Verification: Full runner green; release bumped to 0.1.2.
+- Blockers: None.
+- Next: Tag v0.1.2.

@@ -29,6 +29,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [zen, setZen] = useState(true);
   const [maximized, setMaximized] = useState(false);
+  const [version, setVersion] = useState("");
 
   async function connect(preferredId?: string) {
     setError("");
@@ -49,6 +50,7 @@ function App() {
   }
 
   useEffect(() => { void connect(); }, []);
+  useEffect(() => { window.sync.version().then(setVersion).catch(() => setVersion("")); }, []);
   useEffect(() => window.sync.onWindowState((state) => setMaximized(state.maximized)), []);
   useEffect(() => {
     let active = true;
@@ -163,6 +165,7 @@ function App() {
         <footer>
           <span className={health ? "status-dot connected" : "status-dot"} />
           {health ? health.device.name : "Engine offline"}
+          <span className="version">v{version}</span>
         </footer>
       </aside>
 

@@ -172,3 +172,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: typecheck, full runner and desktop smoke green.
 - Blockers: None.
 - Next: Retag v0.1.0 so the release carries the update feed.
+
+## 2027-01-01T21:20:00+03:00 - Version footer + v0.1.2
+
+- Actions: App version shown in the sidebar footer; version bumped to 0.1.2 for the release that carries it.
+- Changes: `desktop/src/renderer/main.tsx`, `desktop/src/main/index.ts`, `desktop/package.json`, `backend/pyproject.toml`.
+- Decisions: New patch release instead of re-tagging v0.1.1.
+- Verification: Full runner green.
+- Blockers: None.
+- Next: Tag v0.1.2 and watch the release.
