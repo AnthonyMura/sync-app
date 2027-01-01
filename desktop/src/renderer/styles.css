@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #191214;
   --bg-deep: #120d0f;
   --glass: rgba(255, 255, 255, .06);
@@ -51,6 +52,41 @@ body {
 
 button, input, select {
   font: inherit;
+}
+
+select, input[type="text"], input[type="search"] {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 6px 10px;
+  color: var(--text);
+  background: var(--bg-deep);
+}
+
+select option {
+  background: var(--bg-deep);
+  color: var(--text);
+}
+
+input::placeholder {
+  color: var(--faint);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-deep);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border: 2px solid var(--bg-deep);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--glass-strong);
 }
 
 button {
