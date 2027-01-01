@@ -2,11 +2,11 @@
 
 ## Ownership
 
-Planned code path: `backend/src/sync_app/api`.
+Code path: `backend/src/sync_app/api`.
 
 Dependencies: models, storage, scanner, snapshots, diff, planner, executor, history.
 
-Exposes typed local endpoints and progress events; orchestrates jobs and cancellation. Keeps transport and access controls outside core domain logic.
+Exposes typed local endpoints and pollable scan and sync progress; orchestrates jobs and cancellation. Keeps transport and access controls outside core domain logic.
 
 ## First implementation milestone
 

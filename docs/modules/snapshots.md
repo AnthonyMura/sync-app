@@ -2,7 +2,7 @@
 
 ## Ownership
 
-Planned code path: `backend/src/sync_app/snapshots`.
+Code path: `backend/src/sync_app/snapshots`.
 
 Dependencies: models, scanner, storage.
 

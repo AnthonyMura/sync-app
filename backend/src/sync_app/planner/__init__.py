@@ -124,7 +124,11 @@ def create_plan(source: Snapshot, destination: Snapshot, source_location: Locati
                 raise ValueError(f"Destination type or hash is unknown: {path}")
             operation = SyncOperation(new_id(), OperationAction.COPY, path, target_path,
                                       entry.size, entry.content_hash, target.content_hash if target else None)
-        operations[target_path.casefold()] = operation
+        key = target_path.casefold()
+        existing_operation = operations.get(key)
+        if existing_operation is not None and existing_operation.action != OperationAction.CREATE_DIRECTORY:
+            raise ValueError(f"Two source entries map to the same destination path: {path}")
+        operations[key] = operation
 
     ordered = tuple(sorted(operations.values(), key=lambda operation: (
         operation.action != OperationAction.CREATE_DIRECTORY,

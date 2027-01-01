@@ -2,7 +2,7 @@
 
 ## Ownership
 
-Planned code path: `backend/src/sync_app/diff`.
+Code path: `backend/src/sync_app/diff`.
 
 Dependencies: models, snapshots.
 

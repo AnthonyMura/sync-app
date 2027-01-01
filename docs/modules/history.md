@@ -2,7 +2,7 @@
 
 ## Ownership
 
-Planned code path: `backend/src/sync_app/history`.
+Code path: `backend/src/sync_app/history`.
 
 Dependencies: models, snapshots, storage.
 

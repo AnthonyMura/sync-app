@@ -2,7 +2,7 @@
 
 ## Ownership
 
-Planned code path: `backend/src/sync_app/hashing`.
+Code path: `backend/src/sync_app/hashing`.
 
 Dependencies: models, storage.
 

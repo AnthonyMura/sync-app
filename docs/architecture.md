@@ -5,7 +5,7 @@
 | Concern | Technology |
 | --- | --- |
 | Core engine | Python 3.13 |
-| Local API | FastAPI, Pydantic and WebSocket progress events |
+| Local API | FastAPI, Pydantic and pollable job status |
 | Desktop | Electron with isolated renderer and preload bridge |
 | Web interface | React, TypeScript and Vite. Initial CSS styling, with Tailwind CSS and shadcn/ui planned for later shared components |
 | Files table | TanStack Table and TanStack Virtual |

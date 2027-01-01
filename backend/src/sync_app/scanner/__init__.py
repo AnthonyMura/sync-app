@@ -75,6 +75,8 @@ def scan_directory(
                             continue
                         if child.name.startswith(".sync-app-transfer-") and child.name.endswith(".tmp"):
                             continue
+                        if child.name.startswith(".sync-snapshot-"):
+                            continue
                         try:
                             validate_relative_path(relative)
                         except ValueError as error:

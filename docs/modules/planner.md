@@ -2,7 +2,7 @@
 
 ## Ownership
 
-Planned code path: `backend/src/sync_app/planner`.
+Code path: `backend/src/sync_app/planner`.
 
 Dependencies: models, diff, storage.
 

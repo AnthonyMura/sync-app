@@ -22,5 +22,9 @@
     "typescript": "^5.8.0",
     "vite": "^7.0.0",
     "@vitejs/plugin-react": "^4.7.0"
+  },
+  "allowScripts": {
+    "electron@39.8.10": true,
+    "esbuild@0.28.2": true
   }
 }

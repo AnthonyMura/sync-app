@@ -2,7 +2,7 @@
 
 ## Ownership
 
-Planned code path: `backend/src/sync_app/executor`.
+Code path: `backend/src/sync_app/executor`.
 
 Dependencies: models, storage, hashing, planner, history.
 

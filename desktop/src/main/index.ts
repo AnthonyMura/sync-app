@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import { spawn, ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import { join, parse } from "node:path";
 import { createInterface } from "node:readline";
 import type { LocationInput, PlanInput } from "../shared/contracts";
@@ -9,14 +10,23 @@ let backend: ChildProcess | undefined;
 let port: number | undefined;
 const token = randomBytes(32).toString("hex");
 
+function backendDir(): string {
+  const development = join(app.getAppPath(), "..", "backend");
+  if (existsSync(join(development, "src")) || existsSync(join(development, ".venv"))) {
+    return development;
+  }
+  // Packaged builds must ship the backend under resources/backend (see docs/modules/desktop.md).
+  return join(process.resourcesPath, "backend");
+}
+
 async function startBackend(): Promise<void> {
-  const backendDir = join(app.getAppPath(), "..", "backend");
+  const dir = backendDir();
   const python = process.env.SYNC_APP_PYTHON ?? join(
-    backendDir, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
+    dir, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
   );
   backend = spawn(python, ["-m", "sync_app.api", "--database",
     join(app.getPath("userData"), "metadata.sqlite3")], {
-    cwd: backendDir,
+    cwd: dir,
     env: { ...process.env, SYNC_APP_TOKEN: token },
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,

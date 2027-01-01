@@ -150,8 +150,21 @@ def create_app(database_path: Path, token: str, *, recover_interrupted: bool = F
 
     @app.post("/projects/{project_id}/snapshots/{snapshot_id}/export")
     def export_snapshot(project_id: str, snapshot_id: str, payload: ManifestPath):
+        target = Path(payload.path)
         try:
-            exchange.export(project_id, snapshot_id, Path(payload.path))
+            resolved = target.resolve()
+        except OSError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+        for root in catalog.list_roots():
+            try:
+                root_path = Path(root).resolve()
+            except OSError:
+                continue
+            if resolved == root_path or root_path in resolved.parents:
+                raise HTTPException(status_code=400,
+                                    detail="Export destination must not be inside a registered folder")
+        try:
+            exchange.export(project_id, snapshot_id, target)
         except KeyError as error:
             raise HTTPException(status_code=404, detail="Snapshot not found") from error
         except (ValueError, OSError) as error:

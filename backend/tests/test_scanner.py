@@ -30,6 +30,16 @@ def test_scan_binary_empty_and_nested_files(tmp_path):
     assert progress == [1, 2, 3, 4]
 
 
+def test_scan_excludes_exchange_and_transfer_temporary_files(tmp_path):
+    (tmp_path / "keep.txt").write_text("keep")
+    (tmp_path / ".sync-snapshot-abc.tmp").write_text("temporary")
+    (tmp_path / ".sync-app-transfer-xyz.tmp").write_text("temporary")
+    result = scan_directory(tmp_path)
+    assert result.complete
+    assert result.issues == ()
+    assert [entry.path for entry in result.entries] == ["keep.txt"]
+
+
 def test_missing_root_and_cancellation_are_incomplete(tmp_path):
     missing = scan_directory(tmp_path / "missing")
     assert not missing.complete

@@ -73,3 +73,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: Full test runner passed with 36 backend tests, documentation validator, production build and actual Electron smoke exercising selective copy, update, versioned backup, mirror and version restoration. Existing v3 history survives migration.
 - Blockers: Two-way baseline conflict resolution, configurable or shared archive storage and retention, real cloud/removable/network provider testing, and Windows packaging remain pending.
 - Next: Implement baseline-based two-way synchronization and explicit conflict choices.
+
+## 2027-01-01T18:57:00+03:00 - Audit follow-up: exchange containment, planner guard, packaging path, docs
+
+- Actions: Implemented all four audit recommendations: scanner excludes `.sync-snapshot-` temporaries, the API rejects exports into registered roots via new `Catalog.list_roots`, the planner raises on duplicate case-folded destination mappings, and the desktop resolves a packaged `resources/backend` layout. Extended the Electron smoke test with export/import and cancellation and fixed its environment leak. Corrected documentation wording (progress polling, code paths, Python version floor).
+- Changes: `backend/src/sync_app/`, `backend/tests/`, `desktop/src/main/index.ts`, `desktop/tests/`, `docs/`, `README.md`, `logs/`.
+- Decisions: Containment at the API boundary; planner collisions are errors, not silent overwrites; packaging layout documented as `resources/backend`.
+- Verification: Full runner passed: 38 backend tests (2 new), documentation validator, production build and extended Electron smoke.
+- Blockers: Windows packaging and Stage 4 two-way synchronization remain pending.
+- Next: Implement Windows packaging and baseline two-way synchronization.

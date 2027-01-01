@@ -2,7 +2,7 @@
 
 ## Ownership
 
-Planned code path: `desktop`.
+Code path: `desktop`.
 
 Dependencies: API contract.
 

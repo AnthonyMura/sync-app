@@ -2,7 +2,7 @@
 
 ## Ownership
 
-Planned code path: `backend/src/sync_app/storage`.
+Code path: `backend/src/sync_app/storage`.
 
 Dependencies: models.
 

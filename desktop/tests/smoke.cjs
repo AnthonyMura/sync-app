@@ -16,7 +16,16 @@ writeFileSync(join(work, "versioned.txt"), "latest version");
 writeFileSync(join(backup, "versioned.txt"), "previous version");
 writeFileSync(join(backup, "backup-only.txt"), "preserve");
 const restored = join(temporary, "restored.txt");
-dialog.showSaveDialog = async () => ({ canceled: false, filePath: restored });
+const exportedManifest = join(temporary, "exported.json");
+const saveTargets = [restored, exportedManifest];
+dialog.showSaveDialog = async () => ({ canceled: false, filePath: saveTargets.shift() });
+dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [exportedManifest] });
+const slow = join(temporary, "slow");
+for (let index = 0; index < 3000; index++) {
+  const directory = join(slow, `d${index % 10}`);
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, `f${index}.txt`), "x".repeat(2048));
+}
 app.setPath("userData", temporary);
 app.setAppPath(resolve(__dirname, ".."));
 let exitCode = 1;
@@ -138,6 +147,21 @@ app.once("browser-window-created", (_event, window) => {
           button("Restore as…", versionRow).click();
           await until(() => document.querySelector("[role=status]")?.textContent.includes("restored") ||
             document.body.textContent.includes("Saved version restored as a new file"), "restored version");
+          const exportedSnapshot = currentSnapshots[0];
+          await window.sync.exportSnapshot(project.id, exportedSnapshot.id);
+          const imported = await window.sync.importSnapshot();
+          const slowLocation = await window.sync.registerLocation(project.id,
+            { name: "Slow folder", root: ${JSON.stringify(slow)}, role: "other" });
+          const job = await window.sync.startScan(project.id, slowLocation.id);
+          await window.sync.cancelScan(job.id);
+          let finalJob = null;
+          for (let attempt = 0; attempt < 50; attempt++) {
+            finalJob = await window.sync.scanJob(job.id);
+            if (["cancelled", "failed", "completed"].includes(finalJob.status)) break;
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+          if (finalJob.status !== "cancelled") throw new Error("Expected a cancelled scan, got " + finalJob.status);
+          const snapshotsAfter = (await window.sync.snapshots(project.id)).length;
           const plans = await window.sync.plans(project.id);
           return {
             health: health.status,
@@ -150,6 +174,10 @@ app.once("browser-window-created", (_event, window) => {
             afterSync,
             mirrorPreview,
             plans: plans.map(plan => ({ status: plan.status, mode: plan.mode })),
+            cancelled: finalJob.status,
+            importedId: imported ? imported.id : null,
+            exportedSnapshotId: exportedSnapshot.id,
+            snapshotsAfter,
           };
         })()
       `);
@@ -174,7 +202,13 @@ app.once("browser-window-created", (_event, window) => {
       assert.equal(readFileSync(join(backup, "versioned.txt"), "utf8"), "latest version");
       assert.equal(existsSync(join(backup, "backup-only.txt")), false);
       assert.equal(readFileSync(restored, "utf8"), "previous version");
-      console.log("Desktop smoke passed: selective copy, update, versioned backup, mirror and version restoration.");
+      assert.equal(state.cancelled, "cancelled");
+      assert.equal(state.importedId, state.exportedSnapshotId);
+      assert.equal(state.snapshotsAfter, 3);
+      const manifest = JSON.parse(readFileSync(exportedManifest, "utf8"));
+      assert.equal(manifest.schema_version, 1);
+      assert.equal(manifest.hash_algorithm, "blake3");
+      console.log("Desktop smoke passed: selective copy, update, versioned backup, mirror, version restoration, manifest export/import and scan cancellation.");
       exitCode = 0;
     } catch (error) {
       console.error(error);

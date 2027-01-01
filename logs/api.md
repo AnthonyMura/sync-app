@@ -55,3 +55,12 @@ Specification: [module contract](../docs/modules/api.md).
 - Verification: Backend restore endpoint and hidden Electron restore action passed, including refusal to overwrite an existing destination.
 - Blockers: Detailed version progress and retention endpoints remain pending.
 - Next: Introduce a baseline comparison and explicit two-way conflict resolution API.
+
+## 2027-01-01T18:57:00+03:00 - Validate export destination against registered roots
+
+- Actions: Check export target paths against all registered location roots before delegating to the exchange and return 400 on containment.
+- Changes: `backend/src/sync_app/api/__init__.py`, `backend/tests/test_snapshots.py`.
+- Decisions: Keep the guard in the transport layer so domain code stays focused; the catalog exposes roots for containment checks.
+- Verification: New API containment test passed; documentation validator passed after wording fixes (endpoints report pollable progress, not events).
+- Blockers: None.
+- Next: None.

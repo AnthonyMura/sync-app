@@ -169,6 +169,28 @@ def test_snapshot_api_scans_compares_and_exports(tmp_path):
         assert len(client.get(project_route + "/snapshots").json()) == 2
 
 
+def test_export_rejects_destination_inside_registered_root(tmp_path):
+    root = tmp_path / "work"
+    root.mkdir()
+    (root / "report.txt").write_text("new")
+    with TestClient(create_app(tmp_path / "db.sqlite3", "secret")) as client:
+        client.headers["Authorization"] = "Bearer secret"
+        project = client.post("/projects", json={"name": "Project"}).json()
+        project_route = f"/projects/{project['id']}"
+        location = client.post(project_route + "/locations",
+                               json={"name": "Working", "root": str(root)}).json()
+        started = client.post(f"{project_route}/locations/{location['id']}/scan")
+        job = client.get(f"/scan-jobs/{started.json()['id']}").json()
+        snapshot_id = job["snapshot"]["id"]
+        inside = client.post(f"{project_route}/snapshots/{snapshot_id}/export",
+                             json={"path": str(root / "snapshot.json")})
+        assert inside.status_code == 400
+        assert "registered folder" in inside.json()["detail"]
+        outside = client.post(f"{project_route}/snapshots/{snapshot_id}/export",
+                              json={"path": str(tmp_path / "snapshot.json")})
+        assert outside.status_code == 200
+
+
 def test_ambiguous_names_and_duplicate_hashes_do_not_suggest_moves(tmp_path):
     database = Database(tmp_path / "db.sqlite3")
     catalog = Catalog(database)

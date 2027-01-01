@@ -23,7 +23,7 @@ From the project directory, with dependencies already installed:
 npm --prefix desktop start
 ```
 
-For a fresh checkout, install Python 3.13, uv, Node.js 22 or newer and npm, then run:
+For a fresh checkout, install Python 3.13 or newer, uv, Node.js 22 or newer and npm, then run:
 
 ```powershell
 uv sync --project backend

@@ -28,3 +28,12 @@ Specification: [module contract](../docs/modules/planner.md).
 - Verification: Mirror plan and execution tests passed, including incomplete snapshot rejection, source reappearance and preserving unexpected destination contents.
 - Blockers: Two-way planning, shared baselines, and automatic type conflict handling remain pending.
 - Next: Design two-way reconciliation based on common baselines.
+
+## 2027-01-01T18:57:00+03:00 - Guard against duplicate destination mapping
+
+- Actions: Raise an explicit plan error when two source entries map to the same case-folded destination path instead of silently overwriting the earlier operation.
+- Changes: `backend/src/sync_app/planner/__init__.py`.
+- Decisions: The case-folded operations index is a plan identity; an overwrite could drop a queued copy. Auto-created parent directory entries from `setdefault` remain allowed to be replaced by the directory candidate itself.
+- Verification: Full backend suite passed with 38 tests; existing planning tests cover normal mappings.
+- Blockers: None.
+- Next: None.

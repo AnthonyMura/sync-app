@@ -37,3 +37,12 @@ Specification: [module contract](../docs/modules/snapshots.md).
 - Verification: The v2 migration fixture and Electron post-copy scan and compare test passed.
 - Blockers: Automatic snapshot exchange and baseline selection remain pending.
 - Next: Use successful captures to design two-way common baselines.
+
+## 2027-01-01T18:57:00+03:00 - Contain snapshot export destinations
+
+- Actions: Reject manifest exports whose destination resolves inside any registered folder of any project, with a clear API error.
+- Changes: `backend/src/sync_app/api/__init__.py`, `backend/tests/test_snapshots.py`.
+- Decisions: Exchange metadata must not live inside scanned roots, so containment is enforced at the API boundary rather than by trusting user-chosen file names; scanner-side temporary exclusion complements this.
+- Verification: New API test asserts 400 for an inside-root destination and 200 for an outside destination; full backend suite passed.
+- Blockers: None.
+- Next: None.

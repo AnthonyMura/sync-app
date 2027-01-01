@@ -46,3 +46,12 @@ Specification: [module contract](../docs/modules/storage.md).
 - Verification: Migration tests preserve previous plan history, snapshots and location records.
 - Blockers: Configurable archive storage and retention are pending.
 - Next: Design shared baseline persistence for two-way synchronization.
+
+## 2027-01-01T18:57:00+03:00 - Expose registered roots for containment checks
+
+- Actions: Add `Catalog.list_roots` returning every non-empty registered location root ordered by path.
+- Changes: `backend/src/sync_app/storage/catalog.py`.
+- Decisions: A read-only catalog query keeps root enumeration available to the API without new domain state.
+- Verification: Full backend suite passed with 38 tests.
+- Blockers: None.
+- Next: None.

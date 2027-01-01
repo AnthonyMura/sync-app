@@ -2,7 +2,7 @@
 
 ## Ownership
 
-Planned code path: `backend/src/sync_app/scanner`.
+Code path: `backend/src/sync_app/scanner`.
 
 Dependencies: models, storage, hashing.
 

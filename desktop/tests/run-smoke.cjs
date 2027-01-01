@@ -5,10 +5,12 @@ const { dirname, join, resolve } = require("node:path");
 const electron = require("electron");
 
 const temporary = mkdtempSync(join(tmpdir(), "sync-app-smoke-"));
+const environment = { ...process.env, SYNC_APP_SMOKE_DIR: temporary };
+delete environment.ELECTRON_RUN_AS_NODE;
 let status = 1;
 try {
   const result = spawnSync(electron, [join(__dirname, "smoke.cjs")], {
-    env: { ...process.env, SYNC_APP_SMOKE_DIR: temporary },
+    env: environment,
     stdio: "inherit",
     windowsHide: true,
     timeout: 60000,

@@ -81,6 +81,13 @@ class Catalog:
             )
         return location
 
+    def list_roots(self) -> list[str]:
+        with self.database.transaction() as connection:
+            rows = connection.execute(
+                "SELECT root FROM locations WHERE root <> '' ORDER BY root"
+            ).fetchall()
+        return [row["root"] for row in rows]
+
     def _location(self, row) -> Location:
         values = dict(row)
         values["role"] = LocationRole(values["role"])

@@ -46,3 +46,12 @@ Specification: [module contract](../docs/modules/scanner.md).
 - Verification: Staging-artifact exclusion and post-copy destination capture passed.
 - Blockers: Automatic cleanup of crash-orphaned staging files is pending.
 - Next: Profile hash caching and test real cloud folders.
+
+## 2027-01-01T18:57:00+03:00 - Exclude snapshot exchange temporary files
+
+- Actions: Extend scan-time name exclusion to exchange temporary files so exported manifests staged inside a registered folder are never captured.
+- Changes: `backend/src/sync_app/scanner/__init__.py`, `backend/tests/test_scanner.py`.
+- Decisions: Skip any name starting with `.sync-snapshot-` in addition to the reserved `.sync-app-transfer-` staging names; exact-path exclusion remains available through `excluded_paths`.
+- Verification: New scanner test confirms exchange and transfer temporaries are absent from a complete scan; full backend suite passed with 38 tests.
+- Blockers: None for this change.
+- Next: None; continue profile work on hash caching and real cloud folders.

@@ -55,3 +55,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: TypeScript/Vite build and actual Electron smoke passed, performing versioned update, mirror removal, and verified restore through the IPC path with an isolated Save dialog destination.
 - Blockers: Two-way conflict UI, archive retention management and live storage-provider checks remain pending.
 - Next: Build baseline status and per-conflict selection UI after backend support.
+
+## 2027-01-01T18:57:00+03:00 - Packaging-aware backend path and extended smoke coverage
+
+- Actions: Resolve the backend directory from the development layout or `resources/backend` when packaged, extend the Electron smoke test with manifest export/import round-trip and scan cancellation, and clear `ELECTRON_RUN_AS_NODE` for the spawned Electron process.
+- Changes: `desktop/src/main/index.ts`, `desktop/tests/run-smoke.cjs`, `desktop/tests/smoke.cjs`.
+- Decisions: Packaged builds must ship the backend under `resources/backend`; the development layout wins when `backend/src` or its venv exists. The runner removes `ELECTRON_RUN_AS_NODE` so Electron starts as a GUI process in environments that set it.
+- Verification: Full runner passed: 38 backend tests, documentation validator, production build and Electron smoke covering selective copy, update, versioned backup, mirror, restoration, export/import and cancellation.
+- Blockers: Windows packaging itself remains pending (backlog Stage 4).
+- Next: Implement Windows packaging against the `resources/backend` layout.
