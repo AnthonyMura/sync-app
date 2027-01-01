@@ -145,3 +145,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: Windows portable and dir builds launched with the frozen backend; markdownlint clean; full runner green.
 - Blockers: None.
 - Next: Tag v0.1.0 and watch the release workflow.
+
+## 2027-01-01T20:25:00+03:00 - Release CI fixes
+
+- Actions: Added homepage and repository metadata to desktop/package.json; upscaled build icon to 512x512 and rebuilt icon.ico.
+- Changes: `desktop/package.json`, `desktop/build/icon.png`, `desktop/build/icon.ico`.
+- Decisions: Keep the v0.1.0 tag name and recreate it on the fixed commit because the tag never produced a successful release.
+- Verification: Local `electron-builder --win --publish never` built NSIS and portable targets; CI failures were missing homepage (Linux), null publish provider (Windows), 256px icon (macOS).
+- Blockers: None.
+- Next: Retag v0.1.0 and watch the workflow.
