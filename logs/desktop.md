@@ -118,3 +118,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Full runner passed: 38 backend tests, docs validator, production build and Electron smoke.
 - Blockers: None.
 - Next: Further GUI design iteration on user review.
+
+## 2027-01-01T19:45:00+03:00 - Terminal-like direction: mono type, square corners
+
+- Actions: Moved the GUI toward a terminal aesthetic per user request: JetBrains Mono first in the type stack and monospace as the global UI font, every border radius zeroed (status dots keep their circle), dashed rules under section titles, `$` prompt prefix on the top bar label, alongside the existing `//` section markers and ASCII art states.
+- Changes: `desktop/src/renderer/styles.css`.
+- Decisions: Warm palette stays; terminal cues come from type, zero radii and ASCII markers rather than new colors; user confirmed remote-drive folders cover their sync need, so cross-machine work stays out of scope.
+- Verification: Full runner passed: 38 backend tests, docs validator, production build and Electron smoke.
+- Blockers: None.
+- Next: User review of the terminal direction.
