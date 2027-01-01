@@ -89,6 +89,10 @@ input::placeholder {
   background: var(--glass-strong);
 }
 
+::-webkit-scrollbar-corner {
+  background: var(--bg-deep);
+}
+
 button {
   cursor: pointer;
 }
