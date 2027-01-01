@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRightLeft, Cloud, Download, FolderOpen, HardDrive, ScanLine, X } from "lucide-react";
+import { ArrowRightLeft, Cloud, Download, FolderOpen, HardDrive, Monitor, ScanLine, X } from "lucide-react";
 import type {
   Comparison, DifferenceStatus, FileObservation, Location, ScanJob, SnapshotSummary,
 } from "../shared/contracts";
@@ -211,6 +211,9 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
                 <div className="location-main">
                   <h3>{location.name}</h3>
                   <span title={location.root}>{location.root || "Snapshot from another device"}</span>
+                  <span className="machine-line" title="Machine this folder was registered on">
+                    <Monitor size={13} /> {location.device_name || "unknown machine"}
+                  </span>
                   <span className="snapshot-detail">{snapshot ? `Last snapshot: ${when(snapshot)}` : "No snapshot yet"}</span>
                 </div>
                 <span className="role">{roles[location.role]}</span>

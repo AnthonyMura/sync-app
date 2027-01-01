@@ -42,14 +42,16 @@ class Catalog:
         with self.database.transaction() as connection:
             self._require_project(connection, project_id)
             rows = connection.execute(
-                "SELECT * FROM locations WHERE project_id = ? ORDER BY name, id", (project_id,)
+                "SELECT l.*, d.name AS device_name FROM locations l JOIN devices d ON d.id = l.device_id "
+                "WHERE l.project_id = ? ORDER BY l.name, l.id", (project_id,)
             ).fetchall()
         return [self._location(row) for row in rows]
 
     def get_location(self, project_id: str, location_id: str) -> Location:
         with self.database.transaction() as connection:
             row = connection.execute(
-                "SELECT * FROM locations WHERE project_id = ? AND id = ?", (project_id, location_id)
+                "SELECT l.*, d.name AS device_name FROM locations l JOIN devices d ON d.id = l.device_id "
+                "WHERE l.project_id = ? AND l.id = ?", (project_id, location_id)
             ).fetchone()
         if row is None:
             raise KeyError("Location not found")
@@ -65,7 +67,7 @@ class Catalog:
         if roots_overlap(root, self.database.version_directory.resolve()):
             raise ValueError("Location overlaps the application version archive")
         location = Location(new_id(), project_id, self.device.id, clean_name(name), str(root),
-                            role, availability)
+                            role, availability, self.device.name)
         with self.database.transaction(write=True) as connection:
             self._require_project(connection, project_id)
             rows = connection.execute(

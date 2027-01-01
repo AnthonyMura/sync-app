@@ -46,3 +46,12 @@ Specification: [module contract](../docs/modules/models.md).
 - Verification: All 36 backend tests and the desktop smoke passed.
 - Blockers: Shared baseline and conflict resolution models remain pending.
 - Next: Define baseline identity and two-way conflict outcomes.
+
+## 2027-01-01T19:38:00+03:00 - Location carries its machine name
+
+- Actions: Added `device_name: str = ""` to the `Location` model so every location reports which machine it belongs to.
+- Changes: `backend/src/sync_app/models/__init__.py`, `desktop/src/shared/contracts.ts`.
+- Decisions: Default empty keeps every existing constructor call valid; imported locations keep the originating device's name from the manifest exchange path.
+- Verification: Full runner passed (38 backend tests, docs validator, production build, Electron smoke).
+- Blockers: None.
+- Next: Surface the machine name in the desktop UI (done in the same session).

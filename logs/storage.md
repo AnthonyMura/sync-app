@@ -55,3 +55,12 @@ Specification: [module contract](../docs/modules/storage.md).
 - Verification: Full backend suite passed with 38 tests.
 - Blockers: None.
 - Next: None.
+
+## 2027-01-01T19:38:00+03:00 - Locations report their machine
+
+- Actions: `Catalog.list_locations` and `get_location` now join `devices` and return `device_name`; `register_location` stamps the local device name.
+- Changes: `backend/src/sync_app/storage/catalog.py`.
+- Decisions: Resolve the name at read time from the devices table instead of storing a duplicate on locations.
+- Verification: Full runner passed (38 backend tests).
+- Blockers: None.
+- Next: None.

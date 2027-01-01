@@ -14,6 +14,7 @@ export interface Location {
   root: string;
   role: Role;
   availability: Availability;
+  device_name: string;
 }
 
 export interface Health {

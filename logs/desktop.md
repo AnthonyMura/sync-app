@@ -91,3 +91,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Full runner passed: 38 backend tests, documentation validator, TypeScript/Vite production build and Electron smoke covering selective copy, update, versioned backup, mirror, restoration, export/import and cancellation.
 - Blockers: None.
 - Next: User review of the frameless chrome; Windows packaging remains pending.
+
+## 2027-01-01T19:38:00+03:00 - Machine line on location cards
+
+- Actions: Added a machine row (Monitor icon + device name, sky-blue monospace) to each location card between the path and the last-snapshot line, using the new `Location.device_name`.
+- Changes: `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/src/renderer/styles.css`, `desktop/src/shared/contracts.ts`.
+- Decisions: One extra row per card instead of a badge, per the user's request; imported locations from other machines will show their originating device name.
+- Verification: Full runner passed: 38 backend tests, docs validator, production build and Electron smoke.
+- Blockers: None.
+- Next: Native cross-machine sync remains a backlog discussion (see LOG.md).

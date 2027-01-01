@@ -109,3 +109,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: Full runner passed: 38 backend tests, documentation validator, production build and Electron smoke.
 - Blockers: None.
 - Next: User review of the frameless chrome; Windows packaging and Stage 4 two-way sync remain pending.
+
+## 2027-01-01T19:38:00+03:00 - Machine identity on location cards
+
+- Actions: Location cards now show which machine a folder belongs to (new `Location.device_name`, resolved by joining the devices table in the catalog). Discussion started about native cross-machine sync; no implementation yet.
+- Changes: `backend/src/sync_app/models/__init__.py`, `backend/src/sync_app/storage/catalog.py`, `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/src/renderer/styles.css`, `desktop/src/shared/contracts.ts`, `logs/`.
+- Decisions: Resolve device name at read time; single extra row per card.
+- Verification: Full runner passed: 38 backend tests, docs validator, production build and Electron smoke.
+- Blockers: None.
+- Next: Decide the cross-machine sync direction (network transport vs relay) in the backlog.

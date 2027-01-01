@@ -69,6 +69,7 @@ class Location:
     root: str
     role: LocationRole
     availability: Availability
+    device_name: str = ""
 
 
 @dataclass(frozen=True, slots=True)

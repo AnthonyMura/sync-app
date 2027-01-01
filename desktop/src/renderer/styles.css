@@ -664,6 +664,16 @@ h2 {
   color: var(--faint);
 }
 
+.location-main .machine-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 12px;
+  font-family: var(--mono);
+  color: var(--sky);
+}
+
 .surface {
   background: linear-gradient(rgba(255, 255, 255, .05), rgba(255, 255, 255, .015)), var(--surface);
   backdrop-filter: blur(18px) saturate(1.3);
