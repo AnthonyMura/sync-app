@@ -6,7 +6,7 @@ Code path: `desktop`.
 
 Dependencies: API contract.
 
-Owns Electron lifecycle, preload IPC, React renderer, project browser, comparison views, plan review and operation progress. Manages the local Python process. The renderer is a dark glass theme with a monospace accent layer; the project workspace is split into Locations, Snapshots and Compare & sync tabs; the top bar auto-hides until the pointer reaches the top edge (toggle: Ctrl+Shift+B).
+Owns Electron lifecycle, preload IPC, React renderer, project browser, comparison views, plan review and operation progress. Manages the local Python process. The renderer is a sunset dark-glass theme (twilight base, peach-orange accent, pink and sky glows, translucent blurred surfaces) with a monospace accent layer and small ASCII decorations; the project workspace is split into Locations, Snapshots and Compare & sync tabs; the top bar auto-hides until the pointer reaches the top edge or the zen grip is clicked (toggle: Ctrl+Shift+B). Snapshots are sorted newest first and grouped by location. The window uses the generated sunset icon from `desktop/build/`.
 
 ## First implementation milestone
 

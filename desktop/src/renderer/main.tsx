@@ -5,6 +5,8 @@ import type { Health, Location, LocationInput, Project, Role, SyncBridge } from 
 import SnapshotWorkspace from "./SnapshotWorkspace";
 import "./styles.css";
 
+const WELCOME_ART = "  \\ | /\n -- O --\n  / | \\";
+
 declare global {
   interface Window { sync: SyncBridge; }
 }
@@ -132,6 +134,7 @@ function App() {
 
   return (
     <div className="app">
+      {zen && <button className="zen-grip" aria-label="Show workspace bar" onClick={() => setZen(false)} />}
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark"><ArrowRightLeft size={23} /></div>
@@ -198,6 +201,7 @@ function App() {
           ) : (
             <div className="empty welcome">
               <div className="welcome-icon"><FolderOpen size={36} /></div>
+              <pre className="ascii-art" aria-hidden="true">{WELCOME_ART}</pre>
               <h2>Start with a project</h2>
               <p>Group all copies of a folder together, wherever they are stored.</p>
               <button className="primary" onClick={() => open("project")} disabled={!health}>

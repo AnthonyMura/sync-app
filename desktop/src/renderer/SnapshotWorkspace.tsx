@@ -12,6 +12,7 @@ const labels: Record<DifferenceStatus, string> = {
 };
 const pageSize = 100;
 const isActive = (job: ScanJob) => ["queued", "running", "saving"].includes(job.status);
+const SNAPSHOT_ART = "  ┌─────┐\n  │ ░░░ │\n  └─────┘";
 
 function when(snapshot: SnapshotSummary) {
   return new Date(snapshot.created_at).toLocaleString();
@@ -241,19 +242,34 @@ export default function SnapshotWorkspace({ projectId, locations, refreshVersion
         <div className="section-title"><h2>Snapshots</h2><span>{snapshots.length} saved</span></div>
         {snapshots.length ? (
           <div className="surface snapshot-history">
-            {(showHistory ? snapshots : snapshots.slice(0, 5)).map(snapshot => (
-              <div className="snapshot-row" key={snapshot.id}>
-                <div className="location-main">
-                  <h3>{locationName(snapshot.location_id)}</h3><span>{when(snapshot)}</span>
+            {(() => {
+              const ordered = [...snapshots].sort((a, b) => b.created_at.localeCompare(a.created_at));
+              const visible = showHistory ? ordered : ordered.slice(0, 5);
+              const groups: { id: string; name: string; entries: SnapshotSummary[] }[] = [];
+              for (const snapshot of visible) {
+                const group = groups.find(item => item.id === snapshot.location_id);
+                if (group) group.entries.push(snapshot);
+                else groups.push({ id: snapshot.location_id, name: locationName(snapshot.location_id), entries: [snapshot] });
+              }
+              return groups.map(group => (
+                <div key={group.id}>
+                  <div className="snapshot-group"><span>{group.name}</span><span className="snapshot-group-count">{group.entries.length} snapshots</span></div>
+                  {group.entries.map(snapshot => (
+                    <div className="snapshot-row" key={snapshot.id}>
+                      <div className="location-main">
+                        <h3>{locationName(snapshot.location_id)}</h3><span>{when(snapshot)}</span>
+                      </div>
+                      <span className={snapshot.complete ? "badge complete" : "badge incomplete"}>{snapshot.complete ? "Complete" : "Incomplete"}</span>
+                      <span className="entry-count">{snapshot.entry_count} entries</span>
+                      <button className="icon-btn" aria-label={`Export snapshot from ${locationName(snapshot.location_id)}`} title="Export manifest" onClick={() => void exportSnapshot(snapshot)}><Download size={18}/></button>
+                    </div>
+                  ))}
                 </div>
-                <span className={snapshot.complete ? "badge complete" : "badge incomplete"}>{snapshot.complete ? "Complete" : "Incomplete"}</span>
-                <span className="entry-count">{snapshot.entry_count} entries</span>
-                <button className="icon-btn" aria-label={`Export snapshot from ${locationName(snapshot.location_id)}`} title="Export manifest" onClick={() => void exportSnapshot(snapshot)}><Download size={18}/></button>
-              </div>
-            ))}
+              ));
+            })()}
             {snapshots.length > 5 && <button className="history-more subtle" onClick={() => setShowHistory(!showHistory)}>{showHistory ? "Show recent only" : "Show all snapshots"}</button>}
           </div>
-        ) : <div className="empty compact"><ScanLine size={30}/><p>Scan a location to save its current folder state.</p></div>}
+        ) : <div className="empty compact"><ScanLine size={30}/><pre className="ascii-art" aria-hidden="true">{SNAPSHOT_ART}</pre><p>Scan a location to save its current folder state.</p></div>}
       </section>
 
       <section className="tab-panel" hidden={tab !== "compare"}>

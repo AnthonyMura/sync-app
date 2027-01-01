@@ -91,3 +91,12 @@ Module-specific implementation histories are routed through the [module index](d
 - Verification: Full runner passed: 38 backend tests, documentation validator, production build and Electron smoke with tab navigation.
 - Blockers: None.
 - Next: Iterate on the visual direction after user review.
+
+## 2027-01-01T19:32:00+03:00 - Sunset theme, grouped snapshots, zen grip, app icon
+
+- Actions: Completed the six UI fixes requested after the redesign: snapshot history sorted newest-first and grouped by location, sunset palette (peach-orange accent, pink/sky glows) with stronger glass translucency, generated synthwave-sunset app icon replacing the default Electron icon, hidden default menu, zen grip to reveal the top bar, and ASCII/terminal decorations.
+- Changes: `desktop/src/renderer/`, `desktop/src/main/index.ts`, `tools/make_icon.py`, `desktop/build/`, `docs/modules/desktop.md`, `logs/`.
+- Decisions: Orange primary with pink and sky-blue support per the user's sunset preference; glass depth via translucent surfaces over a gradient sky; stdlib-only icon generation.
+- Verification: Full runner passed: 38 backend tests, documentation validator, production build and Electron smoke.
+- Blockers: None.
+- Next: User review of the visual direction; Windows packaging and Stage 4 two-way sync remain pending.

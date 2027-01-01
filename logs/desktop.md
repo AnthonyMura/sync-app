@@ -73,3 +73,12 @@ Specification: [module contract](../docs/modules/desktop.md).
 - Verification: Full runner passed: 38 backend tests, documentation validator, production build and Electron smoke including the new tab click, export/import and cancellation.
 - Blockers: None.
 - Next: Collect user feedback on the visual direction.
+
+## 2027-01-01T19:32:00+03:00 - Sunset palette, deeper glass, zen grip, grouped snapshots
+
+- Actions: Reworked the renderer theme into a sunset palette (twilight plum base, peach-orange accent, pink and sky-blue glows) with more translucent, blurred surfaces; sorted the snapshot history newest-first and grouped it by location with group headers; added a zen-mode grip button to reveal the top bar; generated and applied a synthwave-sunset window icon (`tools/make_icon.py` → `desktop/build/icon.png` and `icon.ico`); hid the default application menu; added ASCII decorations to the welcome and empty-snapshot states.
+- Changes: `desktop/src/renderer/styles.css`, `desktop/src/renderer/main.tsx`, `desktop/src/renderer/SnapshotWorkspace.tsx`, `desktop/src/main/index.ts`, `tools/make_icon.py`, `desktop/build/`.
+- Decisions: Orange is the primary accent with pink/sky as supporting glows per the user's sunset preference; glass depth comes from lower surface opacity plus backdrop blur over a gradient sky background; the zen grip is a small fixed glass handle at the top edge; the icon is generated with the Python stdlib only to avoid new dependencies.
+- Verification: Full runner passed: 38 backend tests, documentation validator, TypeScript/Vite production build and Electron smoke covering selective copy, update, versioned backup, mirror, restoration, export/import and cancellation.
+- Blockers: None.
+- Next: User review of the sunset visual direction; Windows packaging remains pending.

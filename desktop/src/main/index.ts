@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu } from "electron";
 import { spawn, ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -163,8 +163,9 @@ function registerHandlers() {
 function createWindow() {
   const window = new BrowserWindow({
     width: 1200, height: 800, minWidth: 850, minHeight: 600,
+    icon: join(app.getAppPath(), "build", "icon.png"),
     show: false,
-    backgroundColor: "#f6f7f9",
+    backgroundColor: "#150f1c",
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
       contextIsolation: true,
@@ -179,6 +180,7 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
+  Menu.setApplicationMenu(null);
   registerHandlers();
   try {
     await startBackend();
